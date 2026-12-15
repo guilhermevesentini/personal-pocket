@@ -1,0 +1,697 @@
+{
+  "matched": [
+    {
+      "lastro": "supino-reto-barra",
+      "repdb": "bench-press",
+      "score": 6
+    },
+    {
+      "lastro": "supino-reto-halter",
+      "repdb": "close-grip-db-bench-press",
+      "score": 6
+    },
+    {
+      "lastro": "supino-maquina",
+      "repdb": "smith-machine-bench-press",
+      "score": 5
+    },
+    {
+      "lastro": "supino-inclinado-barra",
+      "repdb": "incline-bench-ez-bar-press",
+      "score": 8
+    },
+    {
+      "lastro": "supino-inclinado-halter",
+      "repdb": "close-grip-incline-bench",
+      "score": 6
+    },
+    {
+      "lastro": "supino-declinado",
+      "repdb": "decline-bench-press-barbell",
+      "score": 8
+    },
+    {
+      "lastro": "supino-fechado",
+      "repdb": "close-grip-bench-press",
+      "score": 6
+    },
+    {
+      "lastro": "crucifixo-reto",
+      "repdb": "db-fly",
+      "score": 5
+    },
+    {
+      "lastro": "crucifixo-inclinado",
+      "repdb": "incline-dumbbell-fly",
+      "score": 6
+    },
+    {
+      "lastro": "peck-deck",
+      "repdb": "pec-deck",
+      "score": 5
+    },
+    {
+      "lastro": "crossover-alto",
+      "repdb": "cable-fly",
+      "score": 100
+    },
+    {
+      "lastro": "crossover-medio",
+      "repdb": "cable-fly",
+      "score": 100
+    },
+    {
+      "lastro": "crossover-baixo",
+      "repdb": "cable-fly",
+      "score": 100
+    },
+    {
+      "lastro": "pullover-halter",
+      "repdb": "db-pullover",
+      "score": 5
+    },
+    {
+      "lastro": "puxada-frente",
+      "repdb": "behind-the-neck-lat-pulldown",
+      "score": 8
+    },
+    {
+      "lastro": "puxada-triangulo",
+      "repdb": "close-grip-lat-pulldown",
+      "score": 9
+    },
+    {
+      "lastro": "puxada-supinada",
+      "repdb": "behind-the-neck-lat-pulldown",
+      "score": 7
+    },
+    {
+      "lastro": "pulldown-braco-reto",
+      "repdb": "straight-arm-pulldown",
+      "score": 100
+    },
+    {
+      "lastro": "remada-curvada",
+      "repdb": "barbell-row",
+      "score": 7
+    },
+    {
+      "lastro": "remada-cavalinho",
+      "repdb": "chest-supported-db-row",
+      "score": 6
+    },
+    {
+      "lastro": "remada-baixa",
+      "repdb": "one-arm-seated-cable-row",
+      "score": 6
+    },
+    {
+      "lastro": "remada-unilateral",
+      "repdb": "one-arm-seated-cable-row",
+      "score": 7
+    },
+    {
+      "lastro": "remada-maquina",
+      "repdb": "chest-supported-machine-row",
+      "score": 6
+    },
+    {
+      "lastro": "pullover-cabo",
+      "repdb": "barbell-pullover",
+      "score": 4
+    },
+    {
+      "lastro": "face-pull",
+      "repdb": "face-pull",
+      "score": 25
+    },
+    {
+      "lastro": "encolhimento-barra",
+      "repdb": "behind-the-back-barbell-shrug",
+      "score": 6
+    },
+    {
+      "lastro": "encolhimento-halter",
+      "repdb": "chest-supported-dumbbell-shrug",
+      "score": 5
+    },
+    {
+      "lastro": "hiperextensao-banco",
+      "repdb": "back-extension",
+      "score": 5
+    },
+    {
+      "lastro": "desenvolvimento-barra",
+      "repdb": "ohp",
+      "score": 9
+    },
+    {
+      "lastro": "desenvolvimento-halter",
+      "repdb": "ohp",
+      "score": 7
+    },
+    {
+      "lastro": "desenvolvimento-maquina",
+      "repdb": "machine-shoulder-press",
+      "score": 7
+    },
+    {
+      "lastro": "desenvolvimento-arnold",
+      "repdb": "ohp",
+      "score": 7
+    },
+    {
+      "lastro": "elevacao-lateral",
+      "repdb": "bodyweight-lateral-raise",
+      "score": 5
+    },
+    {
+      "lastro": "elevacao-lateral-cabo",
+      "repdb": "cable-lateral-raise",
+      "score": 6
+    },
+    {
+      "lastro": "elevacao-lateral-inclinado",
+      "repdb": "bodyweight-lateral-raise",
+      "score": 5
+    },
+    {
+      "lastro": "elevacao-frontal",
+      "repdb": "dumbbell-front-raise",
+      "score": 100
+    },
+    {
+      "lastro": "crucifixo-inverso",
+      "repdb": "cable-reverse-fly",
+      "score": 5
+    },
+    {
+      "lastro": "voador-inverso",
+      "repdb": "machine-reverse-fly",
+      "score": 100
+    },
+    {
+      "lastro": "rosca-direta-barra",
+      "repdb": "barbell-curl",
+      "score": 6
+    },
+    {
+      "lastro": "rosca-alternada",
+      "repdb": "ball-leg-curl",
+      "score": 4
+    },
+    {
+      "lastro": "rosca-martelo",
+      "repdb": "cable-hammer-curl",
+      "score": 5
+    },
+    {
+      "lastro": "rosca-concentrada",
+      "repdb": "concentration-curl",
+      "score": 5
+    },
+    {
+      "lastro": "rosca-scott",
+      "repdb": "preacher-curl",
+      "score": 6
+    },
+    {
+      "lastro": "rosca-cabo",
+      "repdb": "cable-curl",
+      "score": 5
+    },
+    {
+      "lastro": "rosca-inclinada",
+      "repdb": "incline-db-curl",
+      "score": 5
+    },
+    {
+      "lastro": "rosca-inversa",
+      "repdb": "db-reverse-curl",
+      "score": 5
+    },
+    {
+      "lastro": "triceps-pulley-barra",
+      "repdb": "v-bar-tricep-pushdown",
+      "score": 3
+    },
+    {
+      "lastro": "triceps-corda",
+      "repdb": "tricep-pushdown",
+      "score": 100
+    },
+    {
+      "lastro": "triceps-testa-barra",
+      "repdb": "skull-crusher",
+      "score": 100
+    },
+    {
+      "lastro": "triceps-testa-halter",
+      "repdb": "db-skull-crusher",
+      "score": 3
+    },
+    {
+      "lastro": "triceps-frances",
+      "repdb": "cable-overhead-tricep-extension",
+      "score": 3
+    },
+    {
+      "lastro": "triceps-coice",
+      "repdb": "tricep-kickback",
+      "score": 100
+    },
+    {
+      "lastro": "triceps-maquina",
+      "repdb": "machine-triceps-extension",
+      "score": 4
+    },
+    {
+      "lastro": "agachamento-livre",
+      "repdb": "squat",
+      "score": 6
+    },
+    {
+      "lastro": "agachamento-smith",
+      "repdb": "smith-machine-bulgarian-split",
+      "score": 5
+    },
+    {
+      "lastro": "agachamento-hack",
+      "repdb": "hack-squat",
+      "score": 5
+    },
+    {
+      "lastro": "leg-press-45",
+      "repdb": "close-stance-leg-press",
+      "score": 6
+    },
+    {
+      "lastro": "agachamento-bulgaro-halter",
+      "repdb": "barbell-bulgarian-split-squat",
+      "score": 6
+    },
+    {
+      "lastro": "afundo-halter",
+      "repdb": "db-lunge",
+      "score": 5
+    },
+    {
+      "lastro": "passada",
+      "repdb": "barbell-lunge",
+      "score": 100
+    },
+    {
+      "lastro": "cadeira-extensora",
+      "repdb": "leg-extension",
+      "score": 5
+    },
+    {
+      "lastro": "mesa-flexora",
+      "repdb": "leg-curl",
+      "score": 6
+    },
+    {
+      "lastro": "cadeira-flexora",
+      "repdb": "seated-leg-curl",
+      "score": 6
+    },
+    {
+      "lastro": "stiff",
+      "repdb": "smith-machine-rdl",
+      "score": 6
+    },
+    {
+      "lastro": "levantamento-terra",
+      "repdb": "deadlift",
+      "score": 100
+    },
+    {
+      "lastro": "terra-sumo",
+      "repdb": "sumo-deadlift",
+      "score": 100
+    },
+    {
+      "lastro": "bom-dia",
+      "repdb": "good-morning",
+      "score": 100
+    },
+    {
+      "lastro": "cadeira-abdutora",
+      "repdb": "hip-abduction",
+      "score": 100
+    },
+    {
+      "lastro": "cadeira-adutora",
+      "repdb": "hip-adduction",
+      "score": 100
+    },
+    {
+      "lastro": "elevacao-pelvica-barra",
+      "repdb": "hip-thrust",
+      "score": 6
+    },
+    {
+      "lastro": "chute-gluteo-cabo",
+      "repdb": "cable-kickback",
+      "score": 100
+    },
+    {
+      "lastro": "panturrilha-em-pe",
+      "repdb": "standing-calf-raise",
+      "score": 6
+    },
+    {
+      "lastro": "panturrilha-sentada",
+      "repdb": "seated-calf-raise",
+      "score": 6
+    },
+    {
+      "lastro": "panturrilha-leg-press",
+      "repdb": "close-stance-leg-press",
+      "score": 5
+    },
+    {
+      "lastro": "abdominal-maquina",
+      "repdb": "machine-seated-crunch",
+      "score": 100
+    },
+    {
+      "lastro": "abdominal-cabo",
+      "repdb": "cable-crunch",
+      "score": 100
+    },
+    {
+      "lastro": "roda-abdominal",
+      "repdb": "ab-wheel-rollout",
+      "score": 100
+    },
+    {
+      "lastro": "flexao",
+      "repdb": "archer-push-ups",
+      "score": 7
+    },
+    {
+      "lastro": "flexao-joelhos",
+      "repdb": "knee-push-ups",
+      "score": 8
+    },
+    {
+      "lastro": "flexao-inclinada",
+      "repdb": "incline-push-ups",
+      "score": 8
+    },
+    {
+      "lastro": "flexao-declinada",
+      "repdb": "archer-push-ups",
+      "score": 7
+    },
+    {
+      "lastro": "flexao-diamante",
+      "repdb": "diamond-push-ups",
+      "score": 9
+    },
+    {
+      "lastro": "flexao-arqueiro",
+      "repdb": "archer-push-ups",
+      "score": 8
+    },
+    {
+      "lastro": "flexao-pike",
+      "repdb": "pike-push-ups",
+      "score": 8
+    },
+    {
+      "lastro": "flexao-explosiva",
+      "repdb": "clap-push-ups",
+      "score": 8
+    },
+    {
+      "lastro": "flexao-pseudo-planche",
+      "repdb": "pseudo-planche-push-ups",
+      "score": 12
+    },
+    {
+      "lastro": "flexao-spiderman",
+      "repdb": "spiderman-push-up",
+      "score": 100
+    },
+    {
+      "lastro": "mergulho-paralelas",
+      "repdb": "assisted-dips",
+      "score": 7
+    },
+    {
+      "lastro": "mergulho-paralelas-peito",
+      "repdb": "dips",
+      "score": 5
+    },
+    {
+      "lastro": "dips-cadeira",
+      "repdb": "bench-dips",
+      "score": 100
+    },
+    {
+      "lastro": "fundo-triceps-banco",
+      "repdb": "triceps-dip-hold-bench",
+      "score": 4
+    },
+    {
+      "lastro": "flexao-parada-parede",
+      "repdb": "handstand-push-ups",
+      "score": 14
+    },
+    {
+      "lastro": "planche-lean",
+      "repdb": "planche-lean-floor",
+      "score": 5
+    },
+    {
+      "lastro": "barra-pronada",
+      "repdb": "archer-pull-ups",
+      "score": 7
+    },
+    {
+      "lastro": "barra-supinada",
+      "repdb": "chin-ups",
+      "score": 4
+    },
+    {
+      "lastro": "barra-neutra",
+      "repdb": "neutral-grip-pull-ups",
+      "score": 6
+    },
+    {
+      "lastro": "barra-fechada",
+      "repdb": "close-grip-pull-ups",
+      "score": 6
+    },
+    {
+      "lastro": "barra-negativa",
+      "repdb": "negative-pull-ups",
+      "score": 5
+    },
+    {
+      "lastro": "barra-escapular",
+      "repdb": "scapular-pull-ups",
+      "score": 100
+    },
+    {
+      "lastro": "barra-assistida",
+      "repdb": "band-assisted-pull-ups",
+      "score": 6
+    },
+    {
+      "lastro": "barra-australiana",
+      "repdb": "inverted-row",
+      "score": 8
+    },
+    {
+      "lastro": "barra-arqueiro",
+      "repdb": "archer-pull-ups",
+      "score": 100
+    },
+    {
+      "lastro": "agachamento",
+      "repdb": "bodyweight-squat",
+      "score": 5
+    },
+    {
+      "lastro": "agachamento-sumo",
+      "repdb": "db-sumo-squat",
+      "score": 5
+    },
+    {
+      "lastro": "afundo",
+      "repdb": "barbell-lunge",
+      "score": 4
+    },
+    {
+      "lastro": "passada-livre",
+      "repdb": "bodyweight-reverse-lunge",
+      "score": 100
+    },
+    {
+      "lastro": "bulgaro-banco",
+      "repdb": "barbell-bulgarian-split-squat",
+      "score": 5
+    },
+    {
+      "lastro": "pistol",
+      "repdb": "dumbbell-pistol-squat",
+      "score": 8
+    },
+    {
+      "lastro": "shrimp-squat",
+      "repdb": "shrimp-squat",
+      "score": 28
+    },
+    {
+      "lastro": "nordico-assistido",
+      "repdb": "nordic-hamstring-curl",
+      "score": 6
+    },
+    {
+      "lastro": "panturrilha-unilateral",
+      "repdb": "single-leg-calf-raise",
+      "score": 7
+    },
+    {
+      "lastro": "salto-banco",
+      "repdb": "box-jump",
+      "score": 100
+    },
+    {
+      "lastro": "agachamento-salto",
+      "repdb": "jump-squat",
+      "score": 6
+    },
+    {
+      "lastro": "step-up",
+      "repdb": "db-step-up-to-balance",
+      "score": 100
+    },
+    {
+      "lastro": "wall-sit",
+      "repdb": "wall-sit",
+      "score": 28
+    },
+    {
+      "lastro": "elevacao-pelvica",
+      "repdb": "single-leg-glute-bridge",
+      "score": 6
+    },
+    {
+      "lastro": "prancha",
+      "repdb": "balance-dome-plank",
+      "score": 4
+    },
+    {
+      "lastro": "prancha-lateral",
+      "repdb": "side-plank",
+      "score": 6
+    },
+    {
+      "lastro": "abdominal-supra",
+      "repdb": "crunches",
+      "score": 100
+    },
+    {
+      "lastro": "abdominal-infra",
+      "repdb": "reverse-crunches",
+      "score": 100
+    },
+    {
+      "lastro": "abdominal-obliquo",
+      "repdb": "heel-touches",
+      "score": 100
+    },
+    {
+      "lastro": "abdominal-bicicleta",
+      "repdb": "bicycle-crunch",
+      "score": 100
+    },
+    {
+      "lastro": "elevacao-pernas",
+      "repdb": "lying-leg-raise",
+      "score": 100
+    },
+    {
+      "lastro": "russian-twist",
+      "repdb": "russian-twist",
+      "score": 25
+    },
+    {
+      "lastro": "dead-bug",
+      "repdb": "dead-bug",
+      "score": 25
+    },
+    {
+      "lastro": "hollow-hold",
+      "repdb": "hollow-body-hold",
+      "score": 6
+    },
+    {
+      "lastro": "mountain-climber",
+      "repdb": "mountain-climbers",
+      "score": 4
+    },
+    {
+      "lastro": "l-sit-chao",
+      "repdb": "l-sit",
+      "score": 100
+    },
+    {
+      "lastro": "l-sit-paralelas",
+      "repdb": "l-sit",
+      "score": 100
+    },
+    {
+      "lastro": "elevacao-joelhos-barra",
+      "repdb": "hanging-knee-raise",
+      "score": 6
+    },
+    {
+      "lastro": "toes-to-bar",
+      "repdb": "toes-to-bar",
+      "score": 25
+    },
+    {
+      "lastro": "superman",
+      "repdb": "superman",
+      "score": 24
+    },
+    {
+      "lastro": "bird-dog",
+      "repdb": "bird-dog",
+      "score": 25
+    },
+    {
+      "lastro": "bear-crawl",
+      "repdb": "bear-crawl",
+      "score": 25
+    },
+    {
+      "lastro": "burpee",
+      "repdb": "burpees",
+      "score": 100
+    },
+    {
+      "lastro": "polichinelo",
+      "repdb": "jumping-jacks",
+      "score": 4
+    }
+  ],
+  "unmatchedIds": [
+    "flexao-hindu",
+    "flexao-escapular",
+    "parada-mao-parede",
+    "apoio-paralelas",
+    "barra-australiana-supinada",
+    "barra-australiana-pes-elevados",
+    "muscle-up-negativo",
+    "front-lever-tuck",
+    "back-lever-tuck",
+    "pistol-assistido",
+    "dragon-flag-negativo"
+  ]
+}
