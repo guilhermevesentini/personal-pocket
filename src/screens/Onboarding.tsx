@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BrandLogo } from "../components/BrandLogo";
 import { Disclaimer } from "../components/Disclaimer";
 import { Chip } from "../components/ui";
 import { defaultGearForPlace, gearForPlace } from "../data/gear";
@@ -93,7 +94,9 @@ export function Onboarding() {
   return (
     <main className="onboarding">
       <header className="onboarding-intro">
-        <p className="brand-lock">Personal Pocket</p>
+        <p className="brand-lock">
+          <BrandLogo withWordmark wordmark="full" />
+        </p>
         <h1>Seu treino, da academia à praça.</h1>
         <p className="lead">
           Conta o objetivo, o lugar e o que você tem. A semana sai montada com o que dá para fazer

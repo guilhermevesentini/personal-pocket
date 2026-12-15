@@ -12,6 +12,7 @@ import { Week } from "./screens/Week";
 import { WorkoutDetail } from "./screens/WorkoutDetail";
 import { Nutrition } from "./screens/Nutrition";
 import { Workouts } from "./screens/Workouts";
+import { BrandLogo } from "./components/BrandLogo";
 import { useApp } from "./state";
 
 type NavIcon = "home" | "list" | "layers" | "week" | "grid" | "food";
@@ -35,7 +36,7 @@ export function App() {
     <div className="shell">
       <aside className="sidebar">
         <a className="brand" href="#/">
-          Personal Pocket
+          <BrandLogo withWordmark wordmark="short" />
         </a>
         <nav className="side-links">
           {links.map((link) => (
@@ -58,7 +59,7 @@ export function App() {
       <div className="main">
         <header className="topbar">
           <a className="mobile-brand" href="#/">
-            Personal Pocket
+            <BrandLogo withWordmark wordmark="short" />
           </a>
           <a className="goal-pill" href="#/perfil">
             {goal.short}
