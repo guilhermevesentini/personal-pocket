@@ -1,9 +1,8 @@
 import { useState } from "react";
-import { Disclaimer } from "../components/Disclaimer";
 import { WorkoutAssign, workoutName } from "../components/pickers";
 import { Sheet } from "../components/ui";
 import { exerciseMap, exercises } from "../data/exercises";
-import { goalById } from "../data/labels";
+import { formatGoalsLabel, intensityById } from "../data/labels";
 import { dateKey, formatLong, mondayIndex, streak, weekDates, weekDayLabels } from "../lib/dates";
 import { createSession } from "../lib/session";
 import { nutritionDayPlan } from "../lib/nutrition";
@@ -39,8 +38,8 @@ export function Home() {
   const monthCount = state.logs.filter((log) => log.date.startsWith(monthKey)).length;
   const hour = today.getHours();
   const hello = hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite";
-  const goal = goalById(user.goal);
-  const food = nutritionDayPlan(user, state.week, state.customs, today);
+  const goalsLabel = formatGoalsLabel(user.goals?.length ? user.goals : [user.goal]);
+  const food = nutritionDayPlan(user, state.week, state.customs, today, state.logs);
   const likedWorkouts = Object.entries(state.workoutVotes)
     .filter(([, vote]) => vote === "like")
     .map(([ref]) => ({ ref, workout: resolveWorkout(ref, state.customs) }))
@@ -66,10 +65,9 @@ export function Home() {
         {user.name ? `, ${user.name}` : ""}.
       </h1>
       <p className="lead">
-        Objetivo de {goal.label.toLowerCase()}. {goal.blurb}
+        Foco em {goalsLabel.toLowerCase()} · intensidade{" "}
+        {intensityById(user.intensity ?? "moderado").label.toLowerCase()}.
       </p>
-
-      <Disclaimer />
 
       {state.session && (
         <a className="resume" href={toHash({ name: "session" })}>
@@ -212,7 +210,10 @@ export function Home() {
       <a className="resume nutrition-teaser" href={toHash({ name: "nutrition" })}>
         <span>O que comer hoje</span>
         <strong>
-          {food.targetKcal} kcal · {food.meals[0]?.title ?? "Sugestões do dia"}
+          {food.remainingKcal} kcal{" "}
+          {food.trainedToday
+            ? `ainda disponíveis · treino feito (+${food.workoutBurnKcal} kcal)`
+            : `para ingerir · ${food.meals[0]?.title ?? "sugestões do dia"}`}
         </strong>
       </a>
 
@@ -223,31 +224,12 @@ export function Home() {
           return (
             <a
               key={key}
-              className={[
-                "day-cell",
-                key === todayId ? "is-today" : "",
-                trained.has(key) ? "is-done" : "",
-              ]
-                .filter(Boolean)
-                .join(" ")}
+              className={["day-cell", key === todayId ? "is-today" : ""].filter(Boolean).join(" ")}
               href={toHash({ name: "calendar", date: key })}
             >
               <span>{weekDayLabels[index]}</span>
               <strong>{date.getDate()}</strong>
-              <small>
-                {trained.has(key) ? (
-                  <>
-                    <span className="done-mark" aria-hidden="true">
-                      ✓
-                    </span>{" "}
-                    feito
-                  </>
-                ) : ref ? (
-                  "treino"
-                ) : (
-                  "livre"
-                )}
-              </small>
+              <small>{ref ? "treino" : "livre"}</small>
               <em>{workoutName(ref, state.customs)}</em>
             </a>
           );

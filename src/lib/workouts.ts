@@ -55,10 +55,12 @@ export function resolveWorkout(
   return null;
 }
 
+type PrescribeProfile = Pick<Profile, "age" | "intensity" | "goals" | "goal"> | null | undefined;
+
 export function estimateMinutes(
   ids: string[],
   goal: GoalId,
-  profile?: Pick<Profile, "age"> | null,
+  profile?: PrescribeProfile,
 ) {
   let seconds = 0;
   let count = 0;
@@ -76,7 +78,7 @@ export function estimateMinutes(
 export function totalSets(
   ids: string[],
   goal: GoalId,
-  profile?: Pick<Profile, "age"> | null,
+  profile?: PrescribeProfile,
 ) {
   return ids.reduce((sum, id) => {
     const exercise = exerciseMap.get(id);

@@ -22,6 +22,16 @@ export type GoalId =
   | "emagrecimento"
   | "resistencia";
 
+/** Volume e esforço do treino sugerido. */
+export type IntensityId = "suave" | "moderado" | "intenso";
+
+/** Atalho de equipamentos no onboarding/perfil. */
+export type GearKitId =
+  | "academia_completa"
+  | "parque_completo"
+  | "peso_corpo"
+  | "personalizado";
+
 export type Loading = "externa" | "corporal";
 
 /** Usado no BMR (Mifflin–St Jeor) e nos ajustes de treino. */
@@ -68,8 +78,15 @@ export interface Prescription {
 
 export interface Profile {
   name: string;
+  /** Objetivo principal (primeiro da lista `goals`). Mantido para compatibilidade. */
   goal: GoalId;
+  /** Um ou mais objetivos; a prescrição e a semana consideram o conjunto. */
+  goals: GoalId[];
+  /** Suave / moderado / intenso — muda séries, descanso e volume da semana. */
+  intensity: IntensityId;
   place: Env;
+  /** Atalho usado em “o que você tem aí”. */
+  gearKit: GearKitId;
   /** O que a pessoa tem no local escolhido. Sempre inclui peso do corpo. */
   gear: GearId[];
   level: Level;
@@ -109,6 +126,14 @@ export interface PresetWorkout {
   source: string;
 }
 
+/** Snapshot de um exercício no momento em que o treino foi registrado. */
+export interface LogExercise {
+  id: string;
+  name: string;
+  doneSets: number;
+  totalSets: number;
+}
+
 export interface LogEntry {
   id: string;
   date: string;
@@ -118,6 +143,11 @@ export interface LogEntry {
   doneSets: number;
   totalSets: number;
   minutes: number;
+  /**
+   * Cópia do que foi feito naquele dia.
+   * Continua válido mesmo se o treino/exercícios forem alterados depois.
+   */
+  exercises?: LogExercise[];
 }
 
 export interface ActiveSession {

@@ -1,5 +1,4 @@
-import { Disclaimer } from "../components/Disclaimer";
-import { goalById } from "../data/labels";
+import { formatGoalsLabel } from "../data/labels";
 import { mealSlotLabel } from "../data/meals";
 import { formatLong } from "../lib/dates";
 import { nutritionDayPlan } from "../lib/nutrition";
@@ -12,8 +11,8 @@ export function Nutrition() {
   const profile = state.profile;
   if (!profile) return null;
 
-  const plan = nutritionDayPlan(profile, state.week, state.customs);
-  const goal = goalById(profile.goal);
+  const plan = nutritionDayPlan(profile, state.week, state.customs, new Date(), state.logs);
+  const goalsLabel = formatGoalsLabel(profile.goals?.length ? profile.goals : [profile.goal]);
   const today = new Date();
 
   return (
@@ -21,32 +20,41 @@ export function Nutrition() {
       <p className="eyebrow">{cap(formatLong(today))}</p>
       <h1 className="display">Alimentação</h1>
       <p className="lead">
-        Sugestões do dia para {goal.label.toLowerCase()}, com base no seu corpo (
+        Sugestões do dia para {goalsLabel.toLowerCase()}, com base no seu corpo (
         {profile.weightKg} kg · {profile.heightCm} cm · {profile.age} anos) e no treino da
         semana.
       </p>
-      <Disclaimer variant="compact" />
 
       <section className="poster quiet nutrition-summary">
         <div>
-          <p className="poster-kicker">Meta de hoje</p>
-          <h2>{plan.targetKcal} kcal</h2>
+          <p className="poster-kicker">
+            {plan.trainedToday ? "Ainda pode ingerir" : "Pode ingerir hoje"}
+          </p>
+          <h2>{plan.remainingKcal} kcal</h2>
           <p>
             Proteína {plan.proteinG} g · Carbo {plan.carbsG} g · Gordura {plan.fatG} g
           </p>
           <p>
             BMR {plan.bmrKcal} kcal · TDEE ~{plan.tdeeKcal} kcal · IMC {plan.bmi}
           </p>
-          {plan.workoutName ? (
+          {plan.trainedToday ? (
             <p>
-              Treino: {plan.workoutName} · ~{plan.workoutMinutes} min · gasto estimado{" "}
-              {plan.workoutBurnKcal} kcal (pelo seu peso)
+              Treino feito{plan.workoutName ? `: ${plan.workoutName}` : ""} · ~
+              {plan.workoutMinutes} min · gasto estimado {plan.workoutBurnKcal} kcal
               {plan.refuelWorkout
-                ? " — já somado na meta para repor."
+                ? " — já somado na meta de hoje."
+                : " — ajuda no déficit; a meta de comida permanece."}
+            </p>
+          ) : plan.workoutName ? (
+            <p>
+              Treino planejado: {plan.workoutName} · ~{plan.workoutMinutes} min · gasto estimado{" "}
+              {plan.workoutBurnKcal} kcal
+              {plan.refuelWorkout
+                ? " — entra na meta se você treinar."
                 : " — ajuda no déficit; a meta de comida permanece."}
             </p>
           ) : (
-            <p>Nenhum treino marcado para hoje. Meta pelo metabolismo, objetivo e dias/semana.</p>
+            <p>Nenhum treino marcado para hoje. Meta pelo metabolismo, objetivos e dias/semana.</p>
           )}
         </div>
         <div className="row-actions">
@@ -85,8 +93,8 @@ export function Nutrition() {
       </div>
 
       <p className="muted credit-line">
-        Troque o objetivo no perfil para ver outro padrão de pratos e macros. As porções
-        acompanham a meta do dia.
+        Troque os objetivos ou a intensidade no perfil para ver outro padrão de pratos e
+        macros. As porções acompanham a meta do dia.
       </p>
     </div>
   );

@@ -24,6 +24,7 @@ type Api = {
   setSession: (session: ActiveSession | null) => void;
   addLog: (log: LogEntry) => void;
   deleteLog: (id: string) => void;
+  clearLogs: () => void;
   toggleSound: () => void;
   setExerciseVote: (id: string, vote: Vote | null) => void;
   setWorkoutVote: (ref: string, vote: Vote | null) => void;
@@ -149,6 +150,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         ...current,
         logs: current.logs.filter((log) => log.id !== id),
       }));
+    },
+    clearLogs() {
+      setState((current) => ({ ...current, logs: [] }));
     },
     toggleSound() {
       setState((current) => ({ ...current, sound: !current.sound }));

@@ -1,8 +1,14 @@
 import { exerciseMap } from "../data/exercises";
 import { prescribe } from "../data/prescriptions";
-import type { ActiveSession, GoalId, Profile, ResolvedWorkout } from "../types";
+import type {
+  ActiveSession,
+  GoalId,
+  LogExercise,
+  Profile,
+  ResolvedWorkout,
+} from "../types";
 
-type AgeProfile = Pick<Profile, "age"> | null | undefined;
+type AgeProfile = Pick<Profile, "age" | "intensity" | "goals" | "goal"> | null | undefined;
 
 function checksFor(id: string, goal: GoalId, previous?: boolean[], profile?: AgeProfile) {
   const exercise = exerciseMap.get(id);
@@ -78,6 +84,56 @@ export function withToggle(session: ActiveSession, exerciseIndex: number, setInd
       return row.map((value, current) => (current === setIndex ? !value : value));
     }),
   };
+}
+
+/** Marca todas as séries do exercício como feitas. */
+export function withCompleteExercise(session: ActiveSession, exerciseIndex: number) {
+  const live = normalizeSession(session);
+  return {
+    ...live,
+    checks: live.checks.map((row, index) =>
+      index === exerciseIndex ? row.map(() => true) : row,
+    ),
+  };
+}
+
+export function exerciseFullyDone(session: ActiveSession, exerciseIndex: number) {
+  const row = session.checks[exerciseIndex] ?? [];
+  return row.length > 0 && row.every(Boolean);
+}
+
+/** Snapshot dos exercícios da sessão para o histórico (não muda se o treino for editado). */
+export function sessionLogExercises(session: ActiveSession): LogExercise[] {
+  const live = normalizeSession(session);
+  return live.exerciseIds.map((id, index) => {
+    const row = live.checks[index] ?? [];
+    return {
+      id,
+      name: exerciseMap.get(id)?.name ?? id,
+      doneSets: row.filter(Boolean).length,
+      totalSets: row.length,
+    };
+  });
+}
+
+/** Snapshot a partir da ficha (marcar dia como feito sem sessão aberta). */
+export function workoutLogExercises(
+  exerciseIds: string[],
+  goal: GoalId,
+  profile?: AgeProfile,
+): LogExercise[] {
+  return exerciseIds
+    .filter((id) => exerciseMap.has(id))
+    .map((id) => {
+      const exercise = exerciseMap.get(id)!;
+      const sets = prescribe(exercise, goal, profile).sets;
+      return {
+        id,
+        name: exercise.name,
+        doneSets: sets,
+        totalSets: sets,
+      };
+    });
 }
 
 export function groupOf(session: ActiveSession, exerciseIndex: number): number[] {

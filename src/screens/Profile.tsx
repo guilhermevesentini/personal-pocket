@@ -1,7 +1,16 @@
 import { useState } from "react";
 import { Disclaimer } from "../components/Disclaimer";
-import { defaultGearForPlace, gearForPlace } from "../data/gear";
-import { envBlurb, envLabel, goalMeta, levelLabel, muscleLabel, muscleOrder } from "../data/labels";
+import { defaultGearForPlace, gearForKit, gearForPlace } from "../data/gear";
+import {
+  envBlurb,
+  envLabel,
+  gearKitMeta,
+  goalMeta,
+  intensityMeta,
+  levelLabel,
+  muscleLabel,
+  muscleOrder,
+} from "../data/labels";
 import { exercises } from "../data/exercises";
 import {
   bmi,
@@ -14,15 +23,30 @@ import {
   sexLabel,
   tdeeKcal,
 } from "../lib/body";
+import { toggleGoal, withGoals } from "../lib/goals";
 import { useApp } from "../state";
-import type { Env, GearId, GoalId, Level, Muscle, Profile, SexId } from "../types";
+import type {
+  Env,
+  GearId,
+  GearKitId,
+  GoalId,
+  IntensityId,
+  Level,
+  Muscle,
+  Profile,
+  SexId,
+} from "../types";
 
 export function Profile() {
   const { state, saveProfile, resetAll } = useApp();
   const current = state.profile;
   const [name, setName] = useState(current?.name ?? "");
-  const [goal, setGoal] = useState<GoalId>(current?.goal ?? "hipertrofia");
+  const [goals, setGoals] = useState<GoalId[]>(
+    current?.goals?.length ? current.goals : [current?.goal ?? "hipertrofia"],
+  );
+  const [intensity, setIntensity] = useState<IntensityId>(current?.intensity ?? "moderado");
   const [place, setPlace] = useState<Env>(current?.place ?? "academia");
+  const [gearKit, setGearKit] = useState<GearKitId>(current?.gearKit ?? "personalizado");
   const [gear, setGear] = useState<GearId[]>(
     current?.gear ?? defaultGearForPlace(current?.place ?? "academia"),
   );
@@ -46,11 +70,28 @@ export function Profile() {
 
   function choosePlace(next: Env) {
     setPlace(next);
+    if (gearKit !== "personalizado") {
+      setGearKit("personalizado");
+      setGear(defaultGearForPlace(next));
+      return;
+    }
     setGear(defaultGearForPlace(next));
   }
 
-  function toggleGear(id: GearId) {
+  function chooseKit(kit: GearKitId) {
+    setGearKit(kit);
+    if (kit === "personalizado") {
+      setGear(defaultGearForPlace(place));
+      return;
+    }
+    const next = gearForKit(kit);
+    setPlace(next.place);
+    setGear(next.gear);
+  }
+
+  function toggleGearItem(id: GearId) {
     if (id === "corporal") return;
+    setGearKit("personalizado");
     setGear((currentGear) => {
       const has = currentGear.includes(id);
       const next = has ? currentGear.filter((item) => item !== id) : [...currentGear, id];
@@ -59,14 +100,18 @@ export function Profile() {
   }
 
   function profile(): Profile {
+    const synced = withGoals(goals);
+    const useFullBody = fullBody || focuses.length === 0;
     return {
       name: name.trim(),
-      goal,
+      ...synced,
+      intensity,
       place,
+      gearKit,
       gear,
       level,
-      fullBody,
-      focuses: fullBody ? [] : focuses,
+      fullBody: useFullBody,
+      focuses: useFullBody ? [] : focuses,
       daysPerWeek,
       sex,
       age: clampAge(parseBodyNumber(age, defaultBody.age)),
@@ -86,11 +131,11 @@ export function Profile() {
       <p className="eyebrow">Seu plano</p>
       <h1 className="display">Perfil</h1>
       <p className="lead">
-        A base tem {exercises.length} exercícios. Objetivo, corpo, lugar e equipamentos mudam a
-        semana e a alimentação. Gerar de novo só mexe nos dias sugeridos.
+        A base tem {exercises.length} exercícios. Objetivos, intensidade, corpo, lugar e
+        equipamentos mudam a semana e a alimentação. Gerar de novo só mexe nos dias sugeridos.
       </p>
       <Disclaimer />
-      <label className="field">
+      <label className="field field-callme">
         Nome
         <input value={name} maxLength={40} onChange={(event) => setName(event.target.value)} />
       </label>
@@ -133,14 +178,29 @@ export function Profile() {
           />
         </label>
       </div>
-      <h2>Objetivo</h2>
+      <h2>Objetivos</h2>
+      <p className="muted">Marque um ou mais. O treino e a alimentação consideram o conjunto.</p>
       <div className="choice-grid">
         {goalMeta.map((item) => (
           <button
             type="button"
             key={item.id}
-            className={goal === item.id ? "choice on" : "choice"}
-            onClick={() => setGoal(item.id)}
+            className={goals.includes(item.id) ? "choice on" : "choice"}
+            onClick={() => setGoals((currentGoals) => toggleGoal(currentGoals, item.id))}
+          >
+            <strong>{item.label}</strong>
+            <span>{item.blurb}</span>
+          </button>
+        ))}
+      </div>
+      <h2>Intensidade</h2>
+      <div className="choice-grid">
+        {intensityMeta.map((item) => (
+          <button
+            type="button"
+            key={item.id}
+            className={intensity === item.id ? "choice on" : "choice"}
+            onClick={() => setIntensity(item.id)}
           >
             <strong>{item.label}</strong>
             <span>{item.blurb}</span>
@@ -149,7 +209,14 @@ export function Profile() {
       </div>
       <h2>Foco</h2>
       <div className="chip-row">
-        <button type="button" className={fullBody ? "chip on" : "chip"} onClick={() => { setFullBody(true); setFocuses([]); }}>
+        <button
+          type="button"
+          className={fullBody ? "chip on" : "chip"}
+          onClick={() => {
+            setFullBody(true);
+            setFocuses([]);
+          }}
+        >
           Corpo inteiro
         </button>
         {muscleOrder.map((muscle) => (
@@ -177,24 +244,46 @@ export function Profile() {
           </button>
         ))}
       </div>
-      <h2>Equipamentos</h2>
-      <p className="muted">Só entram exercícios que você consegue fazer com o que marcou.</p>
-      <div className="chip-row">
-        {placeGear.map((item) => (
+      <h2>O que você tem aí?</h2>
+      <div className="choice-grid">
+        {gearKitMeta.map((item) => (
           <button
-            key={item.id}
             type="button"
-            className={gear.includes(item.id) ? "chip on" : "chip"}
-            onClick={() => toggleGear(item.id)}
+            key={item.id}
+            className={gearKit === item.id ? "choice on" : "choice"}
+            onClick={() => chooseKit(item.id)}
           >
-            {item.label}
+            <strong>{item.label}</strong>
+            <span>{item.blurb}</span>
           </button>
         ))}
       </div>
+      {gearKit === "personalizado" && (
+        <>
+          <p className="muted">Só entram exercícios que você consegue fazer com o que marcou.</p>
+          <div className="chip-row">
+            {placeGear.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={gear.includes(item.id) ? "chip on" : "chip"}
+                onClick={() => toggleGearItem(item.id)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
       <h2>Nível</h2>
       <div className="chip-row">
         {(Object.keys(levelLabel) as Level[]).map((item) => (
-          <button key={item} type="button" className={level === item ? "chip on" : "chip"} onClick={() => setLevel(item)}>
+          <button
+            key={item}
+            type="button"
+            className={level === item ? "chip on" : "chip"}
+            onClick={() => setLevel(item)}
+          >
             {levelLabel[item]}
           </button>
         ))}
@@ -202,7 +291,12 @@ export function Profile() {
       <h2>Dias por semana</h2>
       <div className="chip-row">
         {([3, 4, 5, 6] as const).map((item) => (
-          <button key={item} type="button" className={daysPerWeek === item ? "chip on" : "chip"} onClick={() => setDays(item)}>
+          <button
+            key={item}
+            type="button"
+            className={daysPerWeek === item ? "chip on" : "chip"}
+            onClick={() => setDays(item)}
+          >
             {item} dias
           </button>
         ))}
@@ -250,12 +344,12 @@ export function Profile() {
       </p>
       {!confirm ? (
         <button type="button" className="text-danger" onClick={() => setConfirm(true)}>
-          Apagar meus dados deste navegador
+          Resetar tudo (apagar dados deste navegador)
         </button>
       ) : (
         <div className="row-actions">
           <button type="button" className="btn danger" onClick={resetAll}>
-            Apagar tudo
+            Resetar tudo
           </button>
           <button type="button" className="btn ghost" onClick={() => setConfirm(false)}>
             Cancelar

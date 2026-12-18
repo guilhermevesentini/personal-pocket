@@ -1,4 +1,5 @@
 import type { GoalId, Level, Profile, SexId } from "../types";
+import { blendedGoalDelta, normalizeGoals } from "./goals";
 
 export const sexLabel: Record<SexId, string> = {
   masc: "Masculino",
@@ -63,13 +64,14 @@ const goalDelta: Record<GoalId, number> = {
 
 /** Meta de ingestão do dia (antes do ajuste fino do treino do dia). */
 export function intakeTargetKcal(profile: Profile) {
-  const raw = tdeeKcal(profile) + goalDelta[profile.goal];
+  const delta = blendedGoalDelta(normalizeGoals(profile.goals, profile.goal), goalDelta);
+  const raw = tdeeKcal(profile) + delta;
   const floor = profile.sex === "fem" ? 1400 : 1600;
   return Math.max(floor, raw);
 }
 
-/** Proteína g/kg conforme objetivo. */
-export function proteinPerKg(goal: GoalId) {
+/** Proteína g/kg conforme objetivo (média se houver vários). */
+export function proteinPerKg(goal: GoalId, goals?: GoalId[]) {
   const map: Record<GoalId, number> = {
     hipertrofia: 2.0,
     forca: 1.8,
@@ -77,7 +79,9 @@ export function proteinPerKg(goal: GoalId) {
     emagrecimento: 2.2,
     resistencia: 1.6,
   };
-  return map[goal];
+  const list = normalizeGoals(goals, goal);
+  const avg = list.reduce((sum, id) => sum + map[id], 0) / list.length;
+  return Math.round(avg * 10) / 10;
 }
 
 export function bmi(profile: Pick<Profile, "weightKg" | "heightCm">) {
@@ -89,7 +93,12 @@ export function bmi(profile: Pick<Profile, "weightKg" | "heightCm">) {
  * MET aproximado de musculação/calistenia × peso × horas.
  * Mais fiel ao gasto real do que um fator fixo por minuto.
  */
-export function workoutBurnKcal(weightKg: number, minutes: number, goal: GoalId) {
+export function workoutBurnKcal(
+  weightKg: number,
+  minutes: number,
+  goal: GoalId,
+  goals?: GoalId[],
+) {
   if (minutes <= 0) return 0;
   const met: Record<GoalId, number> = {
     hipertrofia: 6,
@@ -98,7 +107,9 @@ export function workoutBurnKcal(weightKg: number, minutes: number, goal: GoalId)
     emagrecimento: 7,
     resistencia: 7.5,
   };
-  return Math.round(met[goal] * weightKg * (minutes / 60));
+  const list = normalizeGoals(goals, goal);
+  const avg = list.reduce((sum, id) => sum + met[id], 0) / list.length;
+  return Math.round(avg * weightKg * (minutes / 60));
 }
 
 /**

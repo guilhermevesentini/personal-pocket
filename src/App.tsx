@@ -1,4 +1,4 @@
-import { goalById } from "./data/labels";
+import { formatGoalsShort } from "./data/labels";
 import { toHash, type View } from "./router";
 import { CalendarScreen } from "./screens/CalendarScreen";
 import { Builder } from "./screens/Builder";
@@ -30,7 +30,9 @@ export function App() {
   const { state, view } = useApp();
   if (!state.profile) return <Onboarding />;
   if (view.name === "session") return <Session />;
-  const goal = goalById(state.profile.goal);
+  const goalsShort = formatGoalsShort(
+    state.profile.goals?.length ? state.profile.goals : [state.profile.goal],
+  );
 
   return (
     <div className="shell">
@@ -53,7 +55,7 @@ export function App() {
         </nav>
         <a className="side-profile" href="#/perfil">
           <strong>{state.profile.name || "Seu perfil"}</strong>
-          <small>{goal.label}</small>
+          <small>{goalsShort}</small>
         </a>
       </aside>
       <div className="main">
@@ -62,7 +64,7 @@ export function App() {
             <BrandLogo withWordmark wordmark="short" />
           </a>
           <a className="goal-pill" href="#/perfil">
-            {goal.short}
+            {goalsShort}
           </a>
         </header>
         <div className="content">{render(view)}</div>

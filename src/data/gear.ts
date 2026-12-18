@@ -1,4 +1,4 @@
-import type { Env, GearId } from "../types";
+import type { Env, GearId, GearKitId } from "../types";
 
 export const gearMeta: {
   id: GearId;
@@ -90,6 +90,48 @@ export function defaultGearForPlace(place: Env): GearId[] {
     return ["corporal", "barra_fixa", "paralelas"];
   }
   return ["corporal"];
+}
+
+/** Equipamento completo sugerido para cada atalho de kit. */
+export function gearForKit(kit: GearKitId): { place: Env; gear: GearId[] } {
+  if (kit === "academia_completa") {
+    return {
+      place: "academia",
+      gear: [
+        "corporal",
+        "halteres",
+        "barra",
+        "elastico",
+        "kettlebell",
+        "banco",
+        "barra_fixa",
+        "paralelas",
+        "argolas",
+        "trx",
+        "academia",
+      ],
+    };
+  }
+  if (kit === "parque_completo") {
+    return {
+      place: "outdoor",
+      gear: ["corporal", "barra_fixa", "paralelas", "argolas", "elastico"],
+    };
+  }
+  if (kit === "peso_corpo") {
+    return { place: "indoor", gear: ["corporal"] };
+  }
+  return { place: "indoor", gear: ["corporal"] };
+}
+
+export function detectGearKit(place: Env, gear: GearId[]): GearKitId {
+  const set = new Set(gear);
+  const fullGym = gearForKit("academia_completa").gear;
+  const fullPark = gearForKit("parque_completo").gear;
+  if (place === "academia" && fullGym.every((id) => set.has(id))) return "academia_completa";
+  if (place === "outdoor" && fullPark.every((id) => set.has(id))) return "parque_completo";
+  if (gear.length === 1 && gear[0] === "corporal") return "peso_corpo";
+  return "personalizado";
 }
 
 export function gearForPlace(place: Env): typeof gearMeta {

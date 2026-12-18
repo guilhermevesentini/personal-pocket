@@ -1,22 +1,33 @@
-import { normalizeGear } from "../data/gear";
+import { detectGearKit, normalizeGear } from "../data/gear";
 import {
   clampAge,
   clampHeight,
   clampWeight,
   defaultBody,
 } from "./body";
+import { normalizeGoals, normalizeIntensity, withGoals } from "./goals";
 import { normalizeSession } from "./session";
 import type {
   ActiveSession,
   Env,
+  GearKitId,
   GoalId,
   Level,
+  LogEntry,
+  LogExercise,
   Muscle,
   Persisted,
   Profile,
   SexId,
   Vote,
 } from "../types";
+
+const gearKits: GearKitId[] = [
+  "academia_completa",
+  "parque_completo",
+  "peso_corpo",
+  "personalizado",
+];
 
 const KEY = "personal-pocket.v1";
 const LEGACY_KEY = "lastro.v1";
@@ -45,6 +56,61 @@ function normalizeVotes(value: unknown): Record<string, Vote> {
   return out;
 }
 
+function normalizeLogExercises(value: unknown): LogExercise[] | undefined {
+  if (!Array.isArray(value) || value.length === 0) return undefined;
+  const list = value
+    .map((item) => {
+      if (!item || typeof item !== "object") return null;
+      const raw = item as Partial<LogExercise>;
+      if (typeof raw.id !== "string" || typeof raw.name !== "string") return null;
+      const doneSets = Number(raw.doneSets);
+      const totalSets = Number(raw.totalSets);
+      return {
+        id: raw.id,
+        name: raw.name,
+        doneSets: Number.isFinite(doneSets) ? Math.max(0, doneSets) : 0,
+        totalSets: Number.isFinite(totalSets) ? Math.max(0, totalSets) : 0,
+      };
+    })
+    .filter((item): item is LogExercise => Boolean(item));
+  return list.length ? list : undefined;
+}
+
+function normalizeLogs(value: unknown): LogEntry[] {
+  if (!Array.isArray(value)) return [];
+  const logs: LogEntry[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== "object") continue;
+    const raw = item as Partial<LogEntry>;
+    if (
+      typeof raw.id !== "string" ||
+      typeof raw.date !== "string" ||
+      typeof raw.ref !== "string" ||
+      typeof raw.name !== "string" ||
+      !goals.includes(raw.goal as GoalId)
+    ) {
+      continue;
+    }
+    const doneSets = Number(raw.doneSets);
+    const totalSets = Number(raw.totalSets);
+    const minutes = Number(raw.minutes);
+    const exercises = normalizeLogExercises(raw.exercises);
+    const entry: LogEntry = {
+      id: raw.id,
+      date: raw.date,
+      ref: raw.ref,
+      name: raw.name,
+      goal: raw.goal as GoalId,
+      doneSets: Number.isFinite(doneSets) ? doneSets : 0,
+      totalSets: Number.isFinite(totalSets) ? totalSets : 0,
+      minutes: Number.isFinite(minutes) ? minutes : 0,
+    };
+    if (exercises) entry.exercises = exercises;
+    logs.push(entry);
+  }
+  return logs;
+}
+
 export function emptyState(): Persisted {
   return {
     profile: null,
@@ -68,7 +134,8 @@ function asDays(value: unknown): Profile["daysPerWeek"] | null {
 function normalizeProfile(value: unknown): Profile | null {
   if (!value || typeof value !== "object") return null;
   const raw = value as Partial<Profile>;
-  if (!goals.includes(raw.goal as GoalId)) return null;
+  const synced = withGoals(normalizeGoals(raw.goals, raw.goal));
+  if (!goals.includes(synced.goal)) return null;
   const daysPerWeek = asDays(raw.daysPerWeek);
   if (!daysPerWeek) return null;
 
@@ -78,6 +145,11 @@ function normalizeProfile(value: unknown): Profile | null {
   const fullBody = Boolean(raw.fullBody) || focuses.length === 0;
 
   const place = places.includes(raw.place as Env) ? (raw.place as Env) : "academia";
+  const gear = normalizeGear((raw as { gear?: unknown }).gear, place);
+  const kitRaw = (raw as { gearKit?: unknown }).gearKit;
+  const gearKit = gearKits.includes(kitRaw as GearKitId)
+    ? (kitRaw as GearKitId)
+    : detectGearKit(place, gear);
   const sexRaw = (raw as { sex?: unknown }).sex;
   const sex: SexId = sexRaw === "fem" || sexRaw === "masc" ? sexRaw : defaultBody.sex;
   const ageNum = Number((raw as { age?: unknown }).age);
@@ -86,9 +158,12 @@ function normalizeProfile(value: unknown): Profile | null {
 
   return {
     name: typeof raw.name === "string" ? raw.name.slice(0, 40) : "",
-    goal: raw.goal as GoalId,
+    goal: synced.goal,
+    goals: synced.goals,
+    intensity: normalizeIntensity((raw as { intensity?: unknown }).intensity),
     place,
-    gear: normalizeGear((raw as { gear?: unknown }).gear, place),
+    gearKit,
+    gear,
     level: levels.includes(raw.level as Level) ? (raw.level as Level) : "iniciante",
     fullBody,
     focuses: fullBody ? [] : focuses,
@@ -112,7 +187,7 @@ export function loadState(): Persisted {
       customs: Array.isArray(data.customs) ? data.customs : [],
       week: week.map((slot) => (typeof slot === "string" ? slot : null)),
       weekNote: typeof data.weekNote === "string" ? data.weekNote : "",
-      logs: Array.isArray(data.logs) ? data.logs : [],
+      logs: normalizeLogs(data.logs),
       session: data.session ? normalizeSession(data.session as ActiveSession) : null,
       sound: data.sound !== false,
       exerciseVotes: normalizeVotes(data.exerciseVotes),

@@ -1,5 +1,13 @@
 import { ageTrainingAdjust } from "../lib/body";
-import type { Exercise, GoalId, Pattern, Prescription, Profile } from "../types";
+import { normalizeGoals } from "../lib/goals";
+import type {
+  Exercise,
+  GoalId,
+  IntensityId,
+  Pattern,
+  Prescription,
+  Profile,
+} from "../types";
 import { goalById } from "./labels";
 
 const table: Record<Pattern, Record<GoalId, Pick<Prescription, "sets" | "reps" | "restSec">>> = {
@@ -44,31 +52,67 @@ const isoEffort: Record<GoalId, string> = {
 const plyoEffort =
   "Aterrisse macio, com o joelho na direção da ponta do pé. Qualidade antes de velocidade.";
 
+const intensityFactor: Record<
+  IntensityId,
+  { setDelta: number; restMult: number; minSets: number; maxSets: number }
+> = {
+  suave: { setDelta: -1, restMult: 1.2, minSets: 2, maxSets: 4 },
+  moderado: { setDelta: 0, restMult: 1, minSets: 2, maxSets: 5 },
+  intenso: { setDelta: 1, restMult: 0.85, minSets: 3, maxSets: 6 },
+};
+
+type PrescribeProfile = Pick<Profile, "age" | "intensity" | "goals" | "goal"> | null | undefined;
+
+function blendBase(pattern: Pattern, goals: GoalId[]) {
+  const list = normalizeGoals(goals);
+  const rows = list.map((goal) => table[pattern][goal]);
+  const sets = Math.round(rows.reduce((sum, row) => sum + row.sets, 0) / rows.length);
+  const restSec = Math.round(rows.reduce((sum, row) => sum + row.restSec, 0) / rows.length);
+  const primary = list[0]!;
+  return { sets, reps: table[pattern][primary].reps, restSec, primary };
+}
+
 export function prescribe(
   exercise: Exercise,
   goal: GoalId,
-  profile?: Pick<Profile, "age"> | null,
+  profile?: PrescribeProfile,
 ): Prescription {
-  const base = table[exercise.pattern][goal];
+  const goals = normalizeGoals(profile?.goals, goal);
+  const intensity: IntensityId = profile?.intensity ?? "moderado";
+  const base = blendBase(exercise.pattern, goals);
+  const factor = intensityFactor[intensity];
   const age = profile?.age;
   const adjust = age != null ? ageTrainingAdjust(age) : null;
-  let sets = base.sets;
-  let restSec = base.restSec;
+
+  let sets = Math.min(
+    factor.maxSets,
+    Math.max(factor.minSets, base.sets + factor.setDelta),
+  );
+  let restSec = Math.round(base.restSec * factor.restMult);
   if (adjust) {
     restSec = Math.round(restSec * adjust.restMult);
     if (adjust.dropCompoundSet && exercise.pattern === "composto" && sets > 3) {
       sets -= 1;
     }
   }
-  let effort = goalById(goal).load;
-  if (exercise.pattern === "isometrico") effort = isoEffort[goal];
+
+  let effort = goalById(base.primary).load;
+  if (goals.length > 1) {
+    effort = `Objetivos: ${goals.map((id) => goalById(id).short).join(" · ")}. ${effort}`;
+  }
+  if (exercise.pattern === "isometrico") effort = isoEffort[base.primary];
   if (exercise.pattern === "pliometrico") effort = plyoEffort;
   if (exercise.loading === "corporal" && exercise.pattern !== "isometrico") {
-    if (goal === "forca") {
+    if (goals.includes("forca")) {
       effort += " Se passar de 6 repetições com folga, use uma variação mais difícil ou um lastro.";
-    } else if (goal === "hipertrofia") {
+    } else if (goals.includes("hipertrofia")) {
       effort += " Se passar de 12 com folga, dificulte a variação ou encoste uma carga leve.";
     }
+  }
+  if (intensity === "suave") {
+    effort += " Intensidade suave: priorize técnica e pare com folga.";
+  } else if (intensity === "intenso") {
+    effort += " Intensidade alta: aproxime do limite com a postura ainda limpa.";
   }
   if (adjust?.effortNote) effort += adjust.effortNote;
   return { sets, reps: base.reps, restSec, effort };

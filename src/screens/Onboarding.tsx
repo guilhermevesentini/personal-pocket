@@ -2,8 +2,17 @@ import { useState } from "react";
 import { BrandLogo } from "../components/BrandLogo";
 import { Disclaimer } from "../components/Disclaimer";
 import { Chip } from "../components/ui";
-import { defaultGearForPlace, gearForPlace } from "../data/gear";
-import { envBlurb, envLabel, goalMeta, levelLabel, muscleLabel, muscleOrder } from "../data/labels";
+import { defaultGearForPlace, gearForKit, gearForPlace } from "../data/gear";
+import {
+  envBlurb,
+  envLabel,
+  gearKitMeta,
+  goalMeta,
+  intensityMeta,
+  levelLabel,
+  muscleLabel,
+  muscleOrder,
+} from "../data/labels";
 import {
   clampAge,
   clampHeight,
@@ -12,21 +21,32 @@ import {
   parseBodyNumber,
   sexLabel,
 } from "../lib/body";
+import { toggleGoal, withGoals } from "../lib/goals";
 import { useApp } from "../state";
-import type { Env, GearId, GoalId, Level, Muscle, Profile, SexId } from "../types";
-
-const defaultFocuses: Muscle[] = ["peito", "biceps", "triceps", "abdomen"];
+import type {
+  Env,
+  GearId,
+  GearKitId,
+  GoalId,
+  IntensityId,
+  Level,
+  Muscle,
+  Profile,
+  SexId,
+} from "../types";
 
 export function Onboarding() {
   const { saveProfile } = useApp();
   const [step, setStep] = useState(1);
   const [name, setName] = useState("");
-  const [goal, setGoal] = useState<GoalId>("hipertrofia");
+  const [goals, setGoals] = useState<GoalId[]>(["hipertrofia"]);
   const [place, setPlace] = useState<Env>("academia");
-  const [gear, setGear] = useState<GearId[]>(() => defaultGearForPlace("academia"));
+  const [gearKit, setGearKit] = useState<GearKitId>("academia_completa");
+  const [gear, setGear] = useState<GearId[]>(() => gearForKit("academia_completa").gear);
   const [level, setLevel] = useState<Level>("iniciante");
-  const [fullBody, setFullBody] = useState(false);
-  const [focuses, setFocuses] = useState<Muscle[]>(defaultFocuses);
+  const [intensity, setIntensity] = useState<IntensityId>("moderado");
+  const [fullBody, setFullBody] = useState(true);
+  const [focuses, setFocuses] = useState<Muscle[]>([]);
   const [daysPerWeek, setDays] = useState<Profile["daysPerWeek"]>(4);
   const [sex, setSex] = useState<SexId>(defaultBody.sex);
   const [age, setAge] = useState(String(defaultBody.age));
@@ -42,11 +62,28 @@ export function Onboarding() {
 
   function choosePlace(next: Env) {
     setPlace(next);
+    if (gearKit !== "personalizado") {
+      setGearKit("personalizado");
+      setGear(defaultGearForPlace(next));
+      return;
+    }
     setGear(defaultGearForPlace(next));
+  }
+
+  function chooseKit(kit: GearKitId) {
+    setGearKit(kit);
+    if (kit === "personalizado") {
+      setGear(defaultGearForPlace(place));
+      return;
+    }
+    const next = gearForKit(kit);
+    setPlace(next.place);
+    setGear(next.gear);
   }
 
   function toggleGear(id: GearId) {
     if (id === "corporal") return;
+    setGearKit("personalizado");
     setGear((current) => {
       const has = current.includes(id);
       const next = has ? current.filter((item) => item !== id) : [...current, id];
@@ -57,10 +94,13 @@ export function Onboarding() {
   function buildProfile(overrides?: Partial<Profile>): Profile {
     const useFullBody = overrides?.fullBody ?? (fullBody || focuses.length === 0);
     const nextPlace = overrides?.place ?? place;
+    const synced = withGoals(overrides?.goals ?? goals);
     return {
       name: (overrides?.name ?? name).trim(),
-      goal: overrides?.goal ?? goal,
+      ...synced,
+      intensity: overrides?.intensity ?? intensity,
       place: nextPlace,
+      gearKit: overrides?.gearKit ?? gearKit,
       gear: overrides?.gear ?? gear,
       level: overrides?.level ?? level,
       fullBody: useFullBody,
@@ -102,49 +142,26 @@ export function Onboarding() {
           Conta o objetivo, o lugar e o que você tem. A semana sai montada com o que dá para fazer
           de verdade.
         </p>
-        <Disclaimer variant="compact" />
         <p className="onboarding-step">Passo {step} de 2</p>
       </header>
 
       {step === 1 ? (
         <section className="stack onboarding-body">
+          <Disclaimer variant="compact" />
           <h2>O que você quer agora?</h2>
+          <p className="muted">Pode marcar mais de um objetivo. O treino combina os dois.</p>
           <div className="choice-grid">
             {goalMeta.map((item) => (
               <button
                 type="button"
                 key={item.id}
-                className={goal === item.id ? "choice on" : "choice"}
-                onClick={() => setGoal(item.id)}
+                className={goals.includes(item.id) ? "choice on" : "choice"}
+                onClick={() => setGoals((current) => toggleGoal(current, item.id))}
               >
                 <strong>{item.label}</strong>
                 <span>{item.blurb}</span>
               </button>
             ))}
-          </div>
-          <div className="row-actions">
-            <button
-              type="button"
-              className="btn ghost"
-              onClick={() => {
-                setGoal("hipertrofia");
-                setFullBody(false);
-                setFocuses(defaultFocuses);
-              }}
-            >
-              Peito, braço e barriga
-            </button>
-            <button
-              type="button"
-              className="btn ghost"
-              onClick={() => {
-                setGoal("emagrecimento");
-                setFullBody(true);
-                setFocuses([]);
-              }}
-            >
-              Perder gordura, corpo inteiro
-            </button>
           </div>
           <h2>Onde o foco mora?</h2>
           <div className="chip-row">
@@ -186,18 +203,47 @@ export function Onboarding() {
           </div>
           <h2>O que você tem aí?</h2>
           <p className="muted">
-            Marque só o que dá para usar. O treino usa isso e o peso do corpo. Em casa, dá para
-            misturar halteres, barra e elásticos; na praça, barra e paralelas.
+            Escolha um atalho ou personalize. O treino só usa o que você marcar.
           </p>
-          <div className="chip-row">
-            {placeGear.map((item) => (
-              <Chip
+          <div className="choice-grid">
+            {gearKitMeta.map((item) => (
+              <button
+                type="button"
                 key={item.id}
-                on={gear.includes(item.id)}
-                onClick={() => toggleGear(item.id)}
+                className={gearKit === item.id ? "choice on" : "choice"}
+                onClick={() => chooseKit(item.id)}
               >
-                {item.label}
-              </Chip>
+                <strong>{item.label}</strong>
+                <span>{item.blurb}</span>
+              </button>
+            ))}
+          </div>
+          {gearKit === "personalizado" && (
+            <div className="chip-row">
+              {placeGear.map((item) => (
+                <Chip
+                  key={item.id}
+                  on={gear.includes(item.id)}
+                  onClick={() => toggleGear(item.id)}
+                >
+                  {item.label}
+                </Chip>
+              ))}
+            </div>
+          )}
+          <h2>Intensidade</h2>
+          <p className="muted">Define volume de séries, descanso e quantos exercícios entram.</p>
+          <div className="choice-grid">
+            {intensityMeta.map((item) => (
+              <button
+                type="button"
+                key={item.id}
+                className={intensity === item.id ? "choice on" : "choice"}
+                onClick={() => setIntensity(item.id)}
+              >
+                <strong>{item.label}</strong>
+                <span>{item.blurb}</span>
+              </button>
             ))}
           </div>
           <h2>Seu momento</h2>
@@ -257,7 +303,7 @@ export function Onboarding() {
               />
             </label>
           </div>
-          <label className="field">
+          <label className="field field-callme">
             Como posso te chamar?
             <input
               value={name}

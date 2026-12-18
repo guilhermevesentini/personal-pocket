@@ -1,4 +1,10 @@
-import { useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
 import { muscleColor } from "../data/labels";
 import { exerciseMedia } from "../data/photos";
 import { figureKey, type FigureKey } from "../lib/figureKey";
@@ -17,7 +23,8 @@ function credit(source: "repdb" | "free" | "ia") {
         <a href="https://repdb.co" target="_blank" rel="nofollow noreferrer">
           RepDB (repdb.co)
         </a>
-        . As imagens Início/Fim mostram o caminho do movimento; siga o passo a passo se a variação for diferente.
+        . Início e Fim são estáticos; o último slide anima o movimento. Siga o passo a passo se a
+        variação for diferente.
       </>
     );
   }
@@ -28,15 +35,192 @@ function credit(source: "repdb" | "free" | "ia") {
         <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noreferrer">
           free-exercise-db
         </a>{" "}
-        (domínio público). As imagens Início/Fim orientam o movimento; siga o passo a passo se a variação for diferente.
+        (domínio público). Início e Fim são estáticos; o último slide anima o movimento.
       </>
     );
   }
   return (
     <>
-      Ilustração flat gerada para o Personal Pocket. As imagens Início/Fim orientam o movimento; siga o passo a
-      passo se a variação for diferente.
+      Ilustração do Personal Pocket. Início e Fim são estáticos; o último slide anima o movimento.
+      Siga o passo a passo se a variação for diferente.
     </>
+  );
+}
+
+/** Loop visual Início ↔ Fim (como um GIF) quando não há arquivo .gif. */
+function LoopDemo({
+  src,
+  name,
+  active,
+  priority,
+  onError,
+}: {
+  src: [string, string];
+  name: string;
+  active: boolean;
+  priority: boolean;
+  onError: () => void;
+}) {
+  const [phase, setPhase] = useState(0);
+
+  useEffect(() => {
+    if (!active) return;
+    const id = window.setInterval(() => setPhase((value) => (value === 0 ? 1 : 0)), 2000);
+    return () => window.clearInterval(id);
+  }, [active]);
+
+  return (
+    <div className="photo-frame motion-slide loop-demo" aria-label={`Demonstração animada de ${name}`}>
+      {src.map((url, layer) => (
+        <div
+          key={url}
+          className={layer === phase ? "loop-layer is-on" : "loop-layer"}
+          aria-hidden={layer !== phase}
+        >
+          <LazyImage src={url} alt="" priority={priority && layer === 0} onError={onError} />
+        </div>
+      ))}
+      <span>Movimento</span>
+    </div>
+  );
+}
+
+type Slide =
+  | { key: string; label: string; kind: "gif"; src: string }
+  | { key: string; label: string; kind: "loop"; src: [string, string] }
+  | { key: string; label: string; kind: "still"; src: string };
+
+/** Carrossel: Início + Fim + Movimento animado. */
+function MotionSlider({
+  src,
+  gif,
+  name,
+  priority,
+  onError,
+}: {
+  src: [string, string];
+  gif?: string;
+  name: string;
+  priority: boolean;
+  onError: () => void;
+}) {
+  const slides: Slide[] = [
+    { key: "start", label: "Início", kind: "still", src: src[0] },
+    { key: "end", label: "Fim", kind: "still", src: src[1] },
+    gif
+      ? { key: "gif", label: "Movimento", kind: "gif", src: gif }
+      : { key: "loop", label: "Movimento", kind: "loop", src },
+  ];
+  const [index, setIndex] = useState(0);
+  const startX = useRef<number | null>(null);
+  const dragging = useRef(false);
+
+  function go(next: number) {
+    setIndex(Math.max(0, Math.min(slides.length - 1, next)));
+  }
+
+  function onPointerDown(event: PointerEvent<HTMLDivElement>) {
+    startX.current = event.clientX;
+    dragging.current = true;
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function onPointerUp(event: PointerEvent<HTMLDivElement>) {
+    if (!dragging.current || startX.current == null) return;
+    const delta = event.clientX - startX.current;
+    dragging.current = false;
+    startX.current = null;
+    if (Math.abs(delta) < 40) return;
+    go(delta < 0 ? index + 1 : index - 1);
+  }
+
+  function onPointerCancel() {
+    dragging.current = false;
+    startX.current = null;
+  }
+
+  return (
+    <div className="motion-slider">
+      <div
+        className="motion-viewport"
+        role="region"
+        aria-roledescription="carrossel"
+        aria-label={`Como fazer ${name}: início, fim e movimento animado`}
+        onPointerDown={onPointerDown}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerCancel}
+      >
+        <div className="motion-track" style={{ transform: `translateX(-${index * 100}%)` }}>
+          {slides.map((slide, slideIndex) => {
+            if (slide.kind === "loop") {
+              return (
+                <LoopDemo
+                  key={slide.key}
+                  src={slide.src}
+                  name={name}
+                  active={slideIndex === index}
+                  priority={priority}
+                  onError={onError}
+                />
+              );
+            }
+            return (
+              <div
+                key={slide.key}
+                className="photo-frame motion-slide"
+                aria-hidden={slideIndex !== index}
+              >
+                <LazyImage
+                  src={slide.src}
+                  alt={`${name}, ${slide.label}`}
+                  priority={priority && slideIndex === 0}
+                  onError={onError}
+                />
+                <span>{slide.label}</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+      <div className="motion-controls">
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label="Anterior"
+          disabled={index === 0}
+          onClick={() => go(index - 1)}
+        >
+          ←
+        </button>
+        <div className="motion-dots" role="tablist" aria-label="Posições do movimento">
+          {slides.map((slide, dot) => (
+            <button
+              key={slide.key}
+              type="button"
+              role="tab"
+              aria-selected={dot === index}
+              aria-label={slide.label}
+              className={dot === index ? "motion-dot on" : "motion-dot"}
+              onClick={() => go(dot)}
+            />
+          ))}
+        </div>
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label="Próximo"
+          disabled={index === slides.length - 1}
+          onClick={() => go(index + 1)}
+        >
+          →
+        </button>
+      </div>
+      <p className="motion-hint">
+        {slides[index]?.label === "Movimento"
+          ? "Demonstração animada do exercício"
+          : "Deslize: Início → Fim → Movimento animado"}
+      </p>
+    </div>
   );
 }
 
@@ -55,20 +239,21 @@ export function ExerciseFigure({
 
   if (media && !failed) {
     const priority = size === "lg" || size === "md";
-    if (size === "sm") {
-      return (
-        <figure className={`${classes} is-photo`}>
-          <LazyImage
-            src={media.kind === "pair" ? media.src[0] : media.src}
-            alt=""
-            width={64}
-            height={64}
-            onError={() => setFailed(true)}
-          />
-        </figure>
-      );
-    }
     if (media.kind === "single") {
+      if (size === "sm") {
+        return (
+          <figure className={`${classes} is-photo`}>
+            <LazyImage
+              src={media.src}
+              alt=""
+              width={64}
+              height={64}
+              onError={() => setFailed(true)}
+            />
+          </figure>
+        );
+      }
+      // Uma imagem só: sem carrossel — só a figura estática (ou GIF, se já for animado).
       return (
         <figure className={`${classes} is-photo is-single`}>
           <div className="photo-frame">
@@ -78,11 +263,42 @@ export function ExerciseFigure({
               priority={priority}
               onError={() => setFailed(true)}
             />
+            {size === "lg" && media.animated && <span>Movimento</span>}
           </div>
           {size === "lg" && <figcaption>{credit(media.source)}</figcaption>}
         </figure>
       );
     }
+    // Carrossel com demonstração animada só na tela do exercício (size lg).
+    if (size === "lg") {
+      return (
+        <figure className={`${classes} is-photo is-motion`}>
+          <MotionSlider
+            src={media.src}
+            gif={media.gif}
+            name={exercise.name}
+            priority={priority}
+            onError={() => setFailed(true)}
+          />
+          <figcaption>{credit(media.source)}</figcaption>
+        </figure>
+      );
+    }
+
+    if (size === "sm") {
+      return (
+        <figure className={`${classes} is-photo`}>
+          <LazyImage
+            src={media.src[0]}
+            alt=""
+            width={64}
+            height={64}
+            onError={() => setFailed(true)}
+          />
+        </figure>
+      );
+    }
+
     return (
       <figure className={`${classes} is-photo`}>
         <div className="photo-pair">
@@ -98,7 +314,6 @@ export function ExerciseFigure({
             </div>
           ))}
         </div>
-        {size === "lg" && <figcaption>{credit(media.source)}</figcaption>}
       </figure>
     );
   }

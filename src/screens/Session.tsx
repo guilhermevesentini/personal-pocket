@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ExerciseFigure } from "../components/ExerciseFigure";
+import { AudioGuide } from "../components/SpeakButton";
 import { ExercisePicker } from "../components/pickers";
 import { exerciseMap } from "../data/exercises";
 import { goalMeta, muscleLabel, patternLabel } from "../data/labels";
@@ -8,13 +9,16 @@ import { dateKey } from "../lib/dates";
 import { createId } from "../lib/id";
 import {
   doneSets,
+  exerciseFullyDone,
   groupFullyDone,
   groupOf,
   groupRoundComplete,
   nextInRevezamento,
   normalizeSession,
   remainingExercises,
+  sessionLogExercises,
   sessionTotals,
+  withCompleteExercise,
   withGoal,
   withRevezar,
   withRevezarNew,
@@ -118,9 +122,25 @@ export function Session() {
       doneSets: totals.done,
       totalSets: totals.total,
       minutes,
+      exercises: sessionLogExercises(live),
     });
     setSession(null);
     go({ name: "home" });
+  }
+
+  function completeExercise() {
+    if (exerciseFullyDone(live, live.index)) {
+      setSheet("proximo");
+      return;
+    }
+    const next = withCompleteExercise(live, live.index);
+    setSession(next);
+    setRest(null);
+    setWarn("");
+    const left = remainingExercises(next).filter(
+      ({ index }) => !groupOf(next, live.index).includes(index),
+    );
+    if (left.length) setSheet("proximo");
   }
 
   function applyRevezarFromWorkout() {
@@ -259,6 +279,7 @@ export function Session() {
           {groupDone && remaining.some((item) => !group.includes(item.index)) && (
             <p className="note">Grupo concluído. Escolha o próximo ou passe na ordem.</p>
           )}
+          <AudioGuide exercise={exercise} />
           <details open>
             <summary>Como fazer</summary>
             <ol className="steps">
@@ -275,7 +296,14 @@ export function Session() {
           <div className="row-actions">
             <button
               type="button"
-              className="btn"
+              className={exerciseFullyDone(live, live.index) ? "btn ghost" : "btn"}
+              onClick={completeExercise}
+            >
+              {exerciseFullyDone(live, live.index) ? "Exercício concluído" : "Concluir exercício"}
+            </button>
+            <button
+              type="button"
+              className="btn ghost"
               onClick={() => {
                 setPickPartners([]);
                 setSheet("revezar-treino");
@@ -357,23 +385,39 @@ export function Session() {
             <h2>Próximo exercício</h2>
             <p>Escolha a ordem ou passe para o próximo incompleto.</p>
             <div className="stack tight">
-              {remaining.map(({ id, index }) => {
+              {live.exerciseIds.map((id, index) => {
                 const item = exerciseMap.get(id);
                 if (!item) return null;
+                const done = exerciseFullyDone(live, index);
                 return (
                   <button
                     key={id}
                     type="button"
-                    className={index === live.index ? "line button-line is-picked" : "line button-line"}
+                    className={[
+                      "line button-line has-figure",
+                      index === live.index ? "is-picked" : "",
+                      done ? "is-done" : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" ")}
                     onClick={() => jump(index)}
                   >
+                    <ExerciseFigure exercise={item} size="sm" />
                     <span>
-                      <strong>{item.name}</strong>
+                      <strong>
+                        {done && (
+                          <span className="done-inline" aria-hidden="true">
+                            ✓{" "}
+                          </span>
+                        )}
+                        {item.name}
+                      </strong>
                       <small>
                         {doneSets(live, index)}/{(live.checks[index] ?? []).length} séries ·{" "}
                         {muscleLabel[item.muscles[0]]}
                       </small>
                     </span>
+                    {done ? <em>Feito</em> : index === live.index ? <em>Agora</em> : null}
                   </button>
                 );
               })}
@@ -414,22 +458,37 @@ export function Session() {
                 const item = exerciseMap.get(id);
                 if (!item) return null;
                 const on = pickPartners.includes(index);
+                const done = exerciseFullyDone(live, index);
                 return (
                   <button
                     key={id}
                     type="button"
-                    className={on ? "line button-line is-picked" : "line button-line"}
+                    className={[
+                      "line button-line has-figure",
+                      on ? "is-picked" : "",
+                      done ? "is-done" : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" ")}
                     onClick={() =>
                       setPickPartners((list) =>
                         list.includes(index) ? list.filter((i) => i !== index) : [...list, index],
                       )
                     }
                   >
+                    <ExerciseFigure exercise={item} size="sm" />
                     <span>
-                      <strong>{item.name}</strong>
+                      <strong>
+                        {done && (
+                          <span className="done-inline" aria-hidden="true">
+                            ✓{" "}
+                          </span>
+                        )}
+                        {item.name}
+                      </strong>
                       <small>{muscleLabel[item.muscles[0]]}</small>
                     </span>
-                    <em>{on ? "Revezar" : "Incluir"}</em>
+                    <em>{on ? "Revezar" : done ? "Feito" : "Incluir"}</em>
                   </button>
                 );
               })}

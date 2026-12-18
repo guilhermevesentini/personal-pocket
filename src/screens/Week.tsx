@@ -11,7 +11,6 @@ export function Week() {
   const [confirm, setConfirm] = useState(false);
   const dates = weekDates();
   const today = dateKey();
-  const trained = new Set(state.logs.map((log) => log.date));
   const filled = state.week.some(Boolean);
 
   function apply() {
@@ -32,27 +31,14 @@ export function Week() {
           const ref = state.week[index];
           const workout = ref ? resolveWorkout(ref, state.customs) : null;
           const key = dateKey(dates[index]);
-          const done = trained.has(key);
           return (
             <article
               key={label}
-              className={[
-                "week-row",
-                key === today ? "is-today" : "",
-                done ? "is-done" : "",
-              ]
-                .filter(Boolean)
-                .join(" ")}
+              className={["week-row", key === today ? "is-today" : ""].filter(Boolean).join(" ")}
             >
               <div>
                 <p className="eyebrow">
                   {label} · {dates[index].getDate()}
-                  {done && (
-                    <>
-                      {" "}
-                      · <span className="done-inline">✓ feito</span>
-                    </>
-                  )}
                 </p>
                 <h2>{workoutName(ref, state.customs)}</h2>
                 {workout && (

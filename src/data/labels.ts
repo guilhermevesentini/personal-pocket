@@ -1,4 +1,4 @@
-import type { Env, GoalId, Level, Muscle, Pattern } from "../types";
+import type { Env, GearKitId, GoalId, IntensityId, Level, Muscle, Pattern } from "../types";
 
 export const muscleLabel: Record<Muscle, string> = {
   peito: "Peito",
@@ -110,4 +110,70 @@ export const goalMeta: {
 
 export function goalById(id: GoalId) {
   return goalMeta.find((goal) => goal.id === id) ?? goalMeta[0];
+}
+
+export const intensityMeta: {
+  id: IntensityId;
+  label: string;
+  blurb: string;
+}[] = [
+  {
+    id: "suave",
+    label: "Suave",
+    blurb: "Menos séries, mais descanso. Bom para voltar ou dias cansados.",
+  },
+  {
+    id: "moderado",
+    label: "Moderado",
+    blurb: "Volume equilibrado para progressão constante.",
+  },
+  {
+    id: "intenso",
+    label: "Intenso",
+    blurb: "Mais exercícios e séries, descanso mais curto.",
+  },
+];
+
+export function intensityById(id: IntensityId) {
+  return intensityMeta.find((item) => item.id === id) ?? intensityMeta[1];
+}
+
+export const gearKitMeta: {
+  id: GearKitId;
+  label: string;
+  blurb: string;
+}[] = [
+  {
+    id: "academia_completa",
+    label: "Academia completa",
+    blurb: "Máquinas, livres, barra, halteres e o que a sala oferece.",
+  },
+  {
+    id: "parque_completo",
+    label: "Parque completo",
+    blurb: "Barra fixa, paralelas, argolas e peso do corpo na praça.",
+  },
+  {
+    id: "peso_corpo",
+    label: "Peso do corpo",
+    blurb: "Só o corpo: flexão, agachamento, prancha e variações.",
+  },
+  {
+    id: "personalizado",
+    label: "Personalizado",
+    blurb: "Você escolhe um a um o que tem aí.",
+  },
+];
+
+/** Texto curto para pill/perfil quando há vários objetivos. */
+export function formatGoalsShort(goals: GoalId[]) {
+  const list = goals.length ? goals : (["hipertrofia"] as GoalId[]);
+  if (list.length === 1) return goalById(list[0]).short;
+  return list.map((id) => goalById(id).short).join(" · ");
+}
+
+export function formatGoalsLabel(goals: GoalId[]) {
+  const list = goals.length ? goals : (["hipertrofia"] as GoalId[]);
+  if (list.length === 1) return goalById(list[0]).label;
+  return list.map((id) => goalById(id).label).join(", ");
 }

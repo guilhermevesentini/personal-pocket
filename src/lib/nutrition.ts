@@ -6,7 +6,7 @@ import {
   type MealSlot,
   type MealTemplate,
 } from "../data/meals";
-import type { CustomWorkout, Profile } from "../types";
+import type { CustomWorkout, LogEntry, Profile } from "../types";
 import {
   bmi,
   bmrKcal,
@@ -15,7 +15,8 @@ import {
   tdeeKcal,
   workoutBurnKcal,
 } from "./body";
-import { mondayIndex } from "./dates";
+import { dateKey, mondayIndex } from "./dates";
+import { normalizeGoals } from "./goals";
 import { estimateMinutes, resolveWorkout } from "./workouts";
 
 export type DayMealSuggestion = {
@@ -37,6 +38,9 @@ export type NutritionDayPlan = {
   workoutMinutes: number;
   workoutName: string | null;
   refuelWorkout: boolean;
+  trainedToday: boolean;
+  /** Calorias que a pessoa ainda pode ingerir hoje (meta do dia; sem log de refeições). */
+  remainingKcal: number;
   proteinG: number;
   carbsG: number;
   fatG: number;
@@ -62,17 +66,30 @@ function daySeed(date = new Date()) {
   return date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate();
 }
 
+function blendNutrition(goals: Profile["goals"], primary: Profile["goal"]) {
+  const list = normalizeGoals(goals, primary);
+  const rows = list.map((id) => goalNutrition[id]);
+  const fat = rows.reduce((sum, row) => sum + row.fat, 0) / rows.length;
+  const refuelWorkout = rows.some((row) => row.refuelWorkout);
+  const tip =
+    list.length === 1
+      ? rows[0]!.tip
+      : `Metas combinadas (${list.length} objetivos). ${rows[0]!.tip}`;
+  return { fat, refuelWorkout, tip, primary: list[0]! };
+}
+
 /**
  * Monta a orientação do dia: meta kcal/macros + 4 refeições,
- * usando biometria do perfil, objetivo e o treino marcado na semana.
+ * usando biometria do perfil, objetivos e o treino marcado na semana.
  */
 export function nutritionDayPlan(
   profile: Profile,
   week: (string | null)[],
   customs: CustomWorkout[],
   date = new Date(),
+  logs: LogEntry[] = [],
 ): NutritionDayPlan {
-  const meta = goalNutrition[profile.goal];
+  const meta = blendNutrition(profile.goals, profile.goal);
   const bmr = bmrKcal(profile);
   const tdee = tdeeKcal(profile);
   const baseKcal = intakeTargetKcal(profile);
@@ -82,11 +99,33 @@ export function nutritionDayPlan(
   const workoutMinutes = planned
     ? estimateMinutes(planned.exerciseIds, profile.goal, profile)
     : 0;
-  const burn = workoutBurnKcal(profile.weightKg, workoutMinutes, profile.goal);
+  const plannedBurn = workoutBurnKcal(
+    profile.weightKg,
+    workoutMinutes,
+    profile.goal,
+    profile.goals,
+  );
 
-  const targetKcal = Math.round(meta.refuelWorkout ? baseKcal + burn : baseKcal);
+  const today = dateKey(date);
+  const todayLogs = logs.filter((log) => log.date === today);
+  const trainedToday = todayLogs.length > 0;
+  const loggedBurn = todayLogs.reduce((sum, log) => {
+    const minutes = log.minutes > 0 ? log.minutes : workoutMinutes;
+    return (
+      sum +
+      workoutBurnKcal(profile.weightKg, minutes, log.goal, profile.goals)
+    );
+  }, 0);
 
-  const proteinG = Math.round(profile.weightKg * proteinPerKg(profile.goal));
+  const burn = trainedToday ? Math.max(loggedBurn, plannedBurn) : plannedBurn;
+  const targetKcal = Math.round(
+    meta.refuelWorkout && (trainedToday || planned)
+      ? baseKcal + burn
+      : baseKcal,
+  );
+  const remainingKcal = targetKcal;
+
+  const proteinG = Math.round(profile.weightKg * proteinPerKg(profile.goal, profile.goals));
   const proteinKcal = proteinG * 4;
   const fatG = Math.round((targetKcal * meta.fat) / 9);
   const fatKcal = fatG * 9;
@@ -96,7 +135,7 @@ export function nutritionDayPlan(
   const meals: DayMealSuggestion[] = mealSlotOrder.map((slot, slotIndex) => {
     const share = mealSlotShare[slot];
     const mealKcal = Math.round(targetKcal * share);
-    const template = pickTemplate(mealsForGoal(profile.goal, slot), seed, slotIndex);
+    const template = pickTemplate(mealsForGoal(meta.primary, slot), seed, slotIndex);
     const factor = template.baseKcal > 0 ? mealKcal / template.baseKcal : 1;
     return {
       slot,
@@ -118,9 +157,15 @@ export function nutritionDayPlan(
     tdeeKcal: tdee,
     bmi: bmi(profile),
     workoutBurnKcal: burn,
-    workoutMinutes,
-    workoutName: planned?.name ?? null,
+    workoutMinutes: trainedToday
+      ? todayLogs.reduce((sum, log) => sum + log.minutes, 0) || workoutMinutes
+      : workoutMinutes,
+    workoutName: trainedToday
+      ? todayLogs[0]?.name ?? planned?.name ?? null
+      : planned?.name ?? null,
     refuelWorkout: meta.refuelWorkout,
+    trainedToday,
+    remainingKcal,
     proteinG,
     carbsG,
     fatG,

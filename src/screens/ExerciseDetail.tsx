@@ -1,4 +1,5 @@
 import { ExerciseFigure } from "../components/ExerciseFigure";
+import { AudioGuide } from "../components/SpeakButton";
 import { VoteButtons } from "../components/VoteButtons";
 import { exerciseMap } from "../data/exercises";
 import { envLabel, goalById, goalMeta, levelLabel, muscleLabel, patternLabel } from "../data/labels";
@@ -58,6 +59,8 @@ export function ExerciseDetail({ id }: { id: string }) {
           alimentação, não com esta série sozinha.
         </p>
       )}
+
+      <AudioGuide exercise={exercise} />
 
       <section className="stack tight">
         <h2>Como fazer</h2>

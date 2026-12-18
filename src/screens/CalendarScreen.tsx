@@ -4,7 +4,7 @@ import { envLabel, goalById } from "../data/labels";
 import { presets } from "../data/presets";
 import { dateKey, formatLong, mondayIndex, monthGrid, parseKey, weekDayLabels } from "../lib/dates";
 import { createId } from "../lib/id";
-import { createSession } from "../lib/session";
+import { createSession, workoutLogExercises } from "../lib/session";
 import { cap } from "../lib/text";
 import { estimateMinutes, resolveWorkout, totalSets } from "../lib/workouts";
 import { toHash } from "../router";
@@ -13,8 +13,19 @@ import type { Env } from "../types";
 
 const placeOrder: Env[] = ["academia", "indoor", "outdoor"];
 
+function DumbbellIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M4 9h2v6H4V9zm14 0h2v6h-2V9zM7 10h2v4H7v-4zm8 0h2v4h-2v-4zm-5 1h4v2h-4v-2zM2 8h2v8H2V8zm18 0h2v8h-2V8z"
+      />
+    </svg>
+  );
+}
+
 export function CalendarScreen({ date }: { date?: string }) {
-  const { state, addLog, deleteLog, setSession, go } = useApp();
+  const { state, addLog, deleteLog, clearLogs, setSession, go } = useApp();
   const profile = state.profile;
   const selected = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : dateKey();
   const selectedDate = parseKey(selected);
@@ -25,6 +36,7 @@ export function CalendarScreen({ date }: { date?: string }) {
   const plannedRef = state.week[mondayIndex(selectedDate)];
   const [choice, setChoice] = useState(plannedRef ?? "");
   const [placeFilter, setPlaceFilter] = useState<Env | "todos">(profile?.place ?? "todos");
+  const [confirmReset, setConfirmReset] = useState(false);
 
   useEffect(() => {
     const next = parseKey(selected);
@@ -85,6 +97,7 @@ export function CalendarScreen({ date }: { date?: string }) {
       doneSets: sets,
       totalSets: sets,
       minutes: estimateMinutes(chosen.exerciseIds, user.goal, user),
+      exercises: workoutLogExercises(chosen.exerciseIds, user.goal, user),
     });
   }
 
@@ -118,17 +131,25 @@ export function CalendarScreen({ date }: { date?: string }) {
         {cells.map((cell, index) => {
           if (!cell) return <span key={`empty-${index}`} />;
           const key = dateKey(cell);
+          const hasPlan = Boolean(state.week[mondayIndex(cell)]);
+          const hasWorkout = hasPlan || trained.has(key);
           const className = [
             "cal-cell",
             key === selected ? "is-selected" : "",
             key === dateKey() ? "is-today" : "",
             trained.has(key) ? "has-log" : "",
+            hasPlan && !trained.has(key) ? "has-plan" : "",
           ]
             .filter(Boolean)
             .join(" ");
           return (
             <a key={key} className={className} href={`#/agenda/${key}`}>
               <span>{cell.getDate()}</span>
+              {hasWorkout && (
+                <span className="cal-gear" aria-label="Treino no dia">
+                  <DumbbellIcon />
+                </span>
+              )}
               {trained.has(key) && (
                 <span className="cal-check" aria-label="Treino feito">
                   ✓
@@ -181,9 +202,23 @@ export function CalendarScreen({ date }: { date?: string }) {
                 {log.name}
               </strong>
               <small>
-                {goalById(log.goal).label} · {log.doneSets}/{log.totalSets} séries · {log.minutes} min
+                {goalById(log.goal).label} · {log.doneSets}/{log.totalSets} séries · {log.minutes}{" "}
+                min
               </small>
-              <a href={toHash({ name: "workout", ref: log.ref })}>Ver exercícios deste treino</a>
+              {log.exercises && log.exercises.length > 0 ? (
+                <ul className="log-exercises">
+                  {log.exercises.map((item) => (
+                    <li key={`${log.id}-${item.id}`}>
+                      {item.name}
+                      <span>
+                        {item.doneSets}/{item.totalSets}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <a href={toHash({ name: "workout", ref: log.ref })}>Ver exercícios deste treino</a>
+              )}
             </div>
             <button type="button" className="text-danger" onClick={() => deleteLog(log.id)}>
               Apagar
@@ -261,6 +296,32 @@ export function CalendarScreen({ date }: { date?: string }) {
           <button type="button" className="btn" disabled>
             Escolha um treino acima
           </button>
+        )}
+
+        {state.logs.length > 0 && (
+          <section className="stack tight">
+            {!confirmReset ? (
+              <button type="button" className="text-danger" onClick={() => setConfirmReset(true)}>
+                Resetar todo o histórico
+              </button>
+            ) : (
+              <div className="row-actions">
+                <button
+                  type="button"
+                  className="btn danger"
+                  onClick={() => {
+                    clearLogs();
+                    setConfirmReset(false);
+                  }}
+                >
+                  Resetar tudo
+                </button>
+                <button type="button" className="btn ghost" onClick={() => setConfirmReset(false)}>
+                  Cancelar
+                </button>
+              </div>
+            )}
+          </section>
         )}
       </section>
     </div>
