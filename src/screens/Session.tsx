@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ExerciseFigure } from "../components/ExerciseFigure";
 import { AudioGuide } from "../components/SpeakButton";
 import { ExercisePicker } from "../components/pickers";
+import { Sheet } from "../components/ui";
 import { exerciseMap } from "../data/exercises";
 import { goalMeta, muscleLabel, patternLabel } from "../data/labels";
 import { prescribe } from "../data/prescriptions";
@@ -356,72 +357,31 @@ export function Session() {
       </p>
 
       {sheet === "sair" && (
-        <div className="sheet-back" onClick={() => setSheet(null)}>
-          <div className="sheet" onClick={(event) => event.stopPropagation()}>
-            <h2>Sair do treino?</h2>
-            <p>O que você não encerrar fica sem registro na agenda.</p>
-            <div className="row-actions">
-              <button
-                type="button"
-                className="btn danger"
-                onClick={() => {
-                  setSession(null);
-                  go({ name: "home" });
-                }}
-              >
-                Sair sem salvar
-              </button>
-              <button type="button" className="btn ghost" onClick={() => setSheet(null)}>
-                Continuar
-              </button>
-            </div>
+        <Sheet title="Sair do treino?" onClose={() => setSheet(null)}>
+          <p>O que você não encerrar fica sem registro na agenda.</p>
+          <div className="row-actions">
+            <button
+              type="button"
+              className="btn danger"
+              onClick={() => {
+                setSession(null);
+                go({ name: "home" });
+              }}
+            >
+              Sair sem salvar
+            </button>
+            <button type="button" className="btn ghost" onClick={() => setSheet(null)}>
+              Continuar
+            </button>
           </div>
-        </div>
+        </Sheet>
       )}
 
       {sheet === "proximo" && (
-        <div className="sheet-back" onClick={() => setSheet(null)}>
-          <div className="sheet" onClick={(event) => event.stopPropagation()}>
-            <h2>Próximo exercício</h2>
-            <p>Escolha a ordem ou passe para o próximo incompleto.</p>
-            <div className="stack tight">
-              {live.exerciseIds.map((id, index) => {
-                const item = exerciseMap.get(id);
-                if (!item) return null;
-                const done = exerciseFullyDone(live, index);
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    className={[
-                      "line button-line has-figure",
-                      index === live.index ? "is-picked" : "",
-                      done ? "is-done" : "",
-                    ]
-                      .filter(Boolean)
-                      .join(" ")}
-                    onClick={() => jump(index)}
-                  >
-                    <ExerciseFigure exercise={item} size="sm" />
-                    <span>
-                      <strong>
-                        {done && (
-                          <span className="done-inline" aria-hidden="true">
-                            ✓{" "}
-                          </span>
-                        )}
-                        {item.name}
-                      </strong>
-                      <small>
-                        {doneSets(live, index)}/{(live.checks[index] ?? []).length} séries ·{" "}
-                        {muscleLabel[item.muscles[0]]}
-                      </small>
-                    </span>
-                    {done ? <em>Feito</em> : index === live.index ? <em>Agora</em> : null}
-                  </button>
-                );
-              })}
-            </div>
+        <Sheet
+          title="Próximo exercício"
+          onClose={() => setSheet(null)}
+          footer={
             <div className="row-actions">
               <button type="button" className="btn" onClick={passar}>
                 Passar
@@ -440,59 +400,55 @@ export function Session() {
                 Encerrar
               </button>
             </div>
+          }
+        >
+          <p>Escolha a ordem ou passe para o próximo incompleto.</p>
+          <div className="stack tight">
+            {live.exerciseIds.map((id, index) => {
+              const item = exerciseMap.get(id);
+              if (!item) return null;
+              const done = exerciseFullyDone(live, index);
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  className={[
+                    "line button-line has-figure",
+                    index === live.index ? "is-picked" : "",
+                    done ? "is-done" : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                  onClick={() => jump(index)}
+                >
+                  <ExerciseFigure exercise={item} size="sm" />
+                  <span>
+                    <strong>
+                      {done && (
+                        <span className="done-inline" aria-hidden="true">
+                          ✓{" "}
+                        </span>
+                      )}
+                      {item.name}
+                    </strong>
+                    <small>
+                      {doneSets(live, index)}/{(live.checks[index] ?? []).length} séries ·{" "}
+                      {muscleLabel[item.muscles[0]]}
+                    </small>
+                  </span>
+                  {done ? <em>Feito</em> : index === live.index ? <em>Agora</em> : null}
+                </button>
+              );
+            })}
           </div>
-        </div>
+        </Sheet>
       )}
 
       {sheet === "revezar-treino" && (
-        <div className="sheet-back" onClick={() => setSheet(null)}>
-          <div className="sheet" onClick={(event) => event.stopPropagation()}>
-            <h2>Revezar neste treino</h2>
-            <p>
-              Marque outro(s) exercício(s) do treino. Você faz uma série em cada um e só então
-              descansa.
-            </p>
-            <div className="stack tight">
-              {live.exerciseIds.map((id, index) => {
-                if (index === live.index) return null;
-                const item = exerciseMap.get(id);
-                if (!item) return null;
-                const on = pickPartners.includes(index);
-                const done = exerciseFullyDone(live, index);
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    className={[
-                      "line button-line has-figure",
-                      on ? "is-picked" : "",
-                      done ? "is-done" : "",
-                    ]
-                      .filter(Boolean)
-                      .join(" ")}
-                    onClick={() =>
-                      setPickPartners((list) =>
-                        list.includes(index) ? list.filter((i) => i !== index) : [...list, index],
-                      )
-                    }
-                  >
-                    <ExerciseFigure exercise={item} size="sm" />
-                    <span>
-                      <strong>
-                        {done && (
-                          <span className="done-inline" aria-hidden="true">
-                            ✓{" "}
-                          </span>
-                        )}
-                        {item.name}
-                      </strong>
-                      <small>{muscleLabel[item.muscles[0]]}</small>
-                    </span>
-                    <em>{on ? "Revezar" : done ? "Feito" : "Incluir"}</em>
-                  </button>
-                );
-              })}
-            </div>
+        <Sheet
+          title="Revezar neste treino"
+          onClose={() => setSheet(null)}
+          footer={
             <div className="row-actions">
               <button
                 type="button"
@@ -509,8 +465,54 @@ export function Session() {
                 Cancelar
               </button>
             </div>
+          }
+        >
+          <p>
+            Marque outro(s) exercício(s) do treino. Você faz uma série em cada um e só então
+            descansa.
+          </p>
+          <div className="stack tight">
+            {live.exerciseIds.map((id, index) => {
+              if (index === live.index) return null;
+              const item = exerciseMap.get(id);
+              if (!item) return null;
+              const on = pickPartners.includes(index);
+              const done = exerciseFullyDone(live, index);
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  className={[
+                    "line button-line has-figure",
+                    on ? "is-picked" : "",
+                    done ? "is-done" : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                  onClick={() =>
+                    setPickPartners((list) =>
+                      list.includes(index) ? list.filter((i) => i !== index) : [...list, index],
+                    )
+                  }
+                >
+                  <ExerciseFigure exercise={item} size="sm" />
+                  <span>
+                    <strong>
+                      {done && (
+                        <span className="done-inline" aria-hidden="true">
+                          ✓{" "}
+                        </span>
+                      )}
+                      {item.name}
+                    </strong>
+                    <small>{muscleLabel[item.muscles[0]]}</small>
+                  </span>
+                  <em>{on ? "Revezar" : done ? "Feito" : "Incluir"}</em>
+                </button>
+              );
+            })}
           </div>
-        </div>
+        </Sheet>
       )}
 
       {sheet === "revezar-biblioteca" && (

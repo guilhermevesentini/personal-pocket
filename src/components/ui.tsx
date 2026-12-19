@@ -12,10 +12,12 @@ export function Sheet({
   title,
   onClose,
   children,
+  footer,
 }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
+  footer?: ReactNode;
 }) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -76,6 +78,7 @@ export function Sheet({
           </button>
         </header>
         <div className="sheet-body">{children}</div>
+        {footer ? <div className="sheet-foot">{footer}</div> : null}
       </div>
     </div>
   );

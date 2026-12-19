@@ -1099,7 +1099,7 @@ details summary { cursor: pointer; font-weight: 800; min-height: 44px; display: 
   z-index: 40;
   padding: 12px;
   overscroll-behavior: none;
-  touch-action: none;
+  touch-action: pan-y;
 }
 .sheet {
   width: min(640px, 100%);
@@ -1128,9 +1128,14 @@ details summary { cursor: pointer; font-weight: 800; min-height: 44px; display: 
   overflow: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
   display: grid;
   gap: 12px;
   align-content: start;
+}
+.sheet-foot {
+  flex: none;
+  padding-top: 4px;
 }
 .sources { display: grid; gap: 10px; color: var(--muted); }
 .sources h2 { color: var(--text); }
