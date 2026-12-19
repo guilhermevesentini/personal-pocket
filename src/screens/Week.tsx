@@ -23,7 +23,9 @@ export function Week() {
       <p className="eyebrow">Segunda a domingo</p>
       <h1 className="display">Semana</h1>
       <p className="lead">
-        Marque o que cai em cada dia. A sugestão usa seu objetivo, o lugar e os músculos do perfil.
+        Marque o que cai em cada dia. A sugestão usa seu objetivo, o lugar, o que você tem e os
+        músculos do perfil. No objetivo de circulação e articulações, a semana fica só com
+        mobilidade.
       </p>
       {state.weekNote && <p className="note">{state.weekNote}</p>}
       <div className="stack tight">

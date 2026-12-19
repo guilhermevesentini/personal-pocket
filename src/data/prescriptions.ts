@@ -1,3 +1,4 @@
+import { isStretch } from "./exercises/normalize";
 import { ageTrainingAdjust } from "../lib/body";
 import { normalizeGoals } from "../lib/goals";
 import type {
@@ -17,6 +18,7 @@ const table: Record<Pattern, Record<GoalId, Pick<Prescription, "sets" | "reps" |
     definicao: { sets: 3, reps: "10–15", restSec: 75 },
     emagrecimento: { sets: 3, reps: "12–15", restSec: 50 },
     resistencia: { sets: 3, reps: "15–20", restSec: 40 },
+    mobilidade: { sets: 2, reps: "8–12 lentas", restSec: 20 },
   },
   isolado: {
     hipertrofia: { sets: 3, reps: "10–15", restSec: 90 },
@@ -24,6 +26,7 @@ const table: Record<Pattern, Record<GoalId, Pick<Prescription, "sets" | "reps" |
     definicao: { sets: 3, reps: "12–15", restSec: 60 },
     emagrecimento: { sets: 3, reps: "15–20", restSec: 40 },
     resistencia: { sets: 3, reps: "15–25", restSec: 30 },
+    mobilidade: { sets: 2, reps: "8–10 lentas", restSec: 20 },
   },
   isometrico: {
     hipertrofia: { sets: 4, reps: "20–40 s", restSec: 60 },
@@ -31,6 +34,7 @@ const table: Record<Pattern, Record<GoalId, Pick<Prescription, "sets" | "reps" |
     definicao: { sets: 3, reps: "30–45 s", restSec: 45 },
     emagrecimento: { sets: 3, reps: "30–45 s", restSec: 30 },
     resistencia: { sets: 3, reps: "45–60 s", restSec: 30 },
+    mobilidade: { sets: 2, reps: "30–40 s", restSec: 15 },
   },
   pliometrico: {
     hipertrofia: { sets: 4, reps: "6–10", restSec: 90 },
@@ -38,6 +42,7 @@ const table: Record<Pattern, Record<GoalId, Pick<Prescription, "sets" | "reps" |
     definicao: { sets: 3, reps: "8–12", restSec: 60 },
     emagrecimento: { sets: 3, reps: "10–15", restSec: 45 },
     resistencia: { sets: 3, reps: "12–20", restSec: 30 },
+    mobilidade: { sets: 2, reps: "30–40 s", restSec: 20 },
   },
 };
 
@@ -47,6 +52,7 @@ const isoEffort: Record<GoalId, string> = {
   definicao: "Mantenha a linha do corpo. Pare quando o quadril cair ou a lombar aumentar a curva.",
   emagrecimento: "Cumpra o tempo respirando. Se a postura cair, apoie e recomece.",
   resistencia: "O objetivo é o tempo. Encurte a alavanca se não chegar até o fim.",
+  mobilidade: "Segure com respiração calma. A articulação pode trabalhar, sem travar nem doer.",
 };
 
 const plyoEffort =
@@ -77,7 +83,17 @@ export function prescribe(
   goal: GoalId,
   profile?: PrescribeProfile,
 ): Prescription {
-  const goals = normalizeGoals(profile?.goals, goal);
+  const goals =
+    goal === "mobilidade" ? (["mobilidade"] as GoalId[]) : normalizeGoals(profile?.goals, goal);
+  const mobility = goals.includes("mobilidade");
+  if (isStretch(exercise)) {
+    return {
+      sets: mobility ? 2 : 1,
+      reps: "30–40 s",
+      restSec: mobility ? 15 : 10,
+      effort: "Entre no alongamento sem quicar. A tensão pode ser clara, sem virar dor aguda.",
+    };
+  }
   const intensity: IntensityId = profile?.intensity ?? "moderado";
   const base = blendBase(exercise.pattern, goals);
   const factor = intensityFactor[intensity];
@@ -109,7 +125,9 @@ export function prescribe(
       effort += " Se passar de 12 com folga, dificulte a variação ou encoste uma carga leve.";
     }
   }
-  if (intensity === "suave") {
+  if (mobility) {
+    effort += " Sem carga de musculação: o ponto é circular, soltar e ganhar amplitude.";
+  } else if (intensity === "suave") {
     effort += " Intensidade suave: priorize técnica e pare com folga.";
   } else if (intensity === "intenso") {
     effort += " Intensidade alta: aproxime do limite com a postura ainda limpa.";

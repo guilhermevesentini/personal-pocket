@@ -1,6 +1,6 @@
 export type View =
   | { name: "home" }
-  | { name: "library"; q: string }
+  | { name: "library"; q: string; kind?: "treino" | "alongamento" | "mobilidade" }
   | { name: "exercise"; id: string }
   | { name: "workouts" }
   | { name: "workout"; ref: string }
@@ -17,7 +17,15 @@ export function parseHash(hash: string): View {
   const parts = pathPart.split("/").filter(Boolean);
   const params = new URLSearchParams(queryPart ?? "");
   const head = parts[0] ?? "";
-  if (head === "exercicios") return { name: "library", q: params.get("q") ?? "" };
+  if (head === "exercicios") {
+    const kind = params.get("tipo");
+    return {
+      name: "library",
+      q: params.get("q") ?? "",
+      kind:
+        kind === "alongamento" || kind === "treino" || kind === "mobilidade" ? kind : undefined,
+    };
+  }
   if (head === "exercicio" && parts[1]) return { name: "exercise", id: decodeURIComponent(parts[1]) };
   if (head === "treinos") return { name: "workouts" };
   if (head === "treino" && parts[1]) return { name: "workout", ref: decodeURIComponent(parts[1]) };
@@ -40,8 +48,13 @@ export function toHash(view: View) {
   switch (view.name) {
     case "home":
       return "#/";
-    case "library":
-      return view.q ? `#/exercicios?q=${encodeURIComponent(view.q)}` : "#/exercicios";
+    case "library": {
+      const params = new URLSearchParams();
+      if (view.q) params.set("q", view.q);
+      if (view.kind) params.set("tipo", view.kind);
+      const query = params.toString();
+      return query ? `#/exercicios?${query}` : "#/exercicios";
+    }
     case "exercise":
       return `#/exercicio/${encodeURIComponent(view.id)}`;
     case "workouts":

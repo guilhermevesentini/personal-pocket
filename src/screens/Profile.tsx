@@ -179,7 +179,10 @@ export function Profile() {
         </label>
       </div>
       <h2>Objetivos</h2>
-      <p className="muted">Marque um ou mais. O treino e a alimentação consideram o conjunto.</p>
+      <p className="muted">
+        Marque um ou mais objetivos de musculação. Circulação e articulações fica sozinho e monta
+        só sessões de mobilidade.
+      </p>
       <div className="choice-grid">
         {goalMeta.map((item) => (
           <button

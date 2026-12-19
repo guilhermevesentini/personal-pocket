@@ -3,7 +3,7 @@ import { workoutName } from "../components/pickers";
 import { envLabel, goalById, levelLabel, muscleLabel } from "../data/labels";
 import { presets } from "../data/presets";
 import { norm } from "../lib/text";
-import { estimateMinutes } from "../lib/workouts";
+import { estimateMinutes, unfitWorkoutMoves } from "../lib/workouts";
 import { toHash } from "../router";
 import { useApp } from "../state";
 import type { CustomWorkout, Env, Muscle } from "../types";
@@ -21,7 +21,8 @@ export function Workouts() {
   const { state } = useApp();
   const profile = state.profile;
   const [query, setQuery] = useState("");
-  const [place, setPlace] = useState<Env | "todos">("todos");
+  const [place, setPlace] = useState<Env | "todos">(profile?.place ?? "todos");
+  const [fitsGear, setFitsGear] = useState(true);
   const [muscle, setMuscle] = useState<Muscle | "todos">("todos");
   const goal = profile?.goal ?? "hipertrofia";
   const needle = norm(query);
@@ -31,10 +32,17 @@ export function Workouts() {
       presets.filter((preset) => {
         if (place !== "todos" && preset.place !== place) return false;
         if (muscle !== "todos" && !preset.focuses.includes(muscle)) return false;
+        if (
+          fitsGear &&
+          profile &&
+          unfitWorkoutMoves(preset.exerciseIds, profile.place, profile.gear).length
+        ) {
+          return false;
+        }
         if (!needle) return true;
         return norm(`${preset.name} ${preset.blurb}`).includes(needle);
       }),
-    [muscle, needle, place],
+    [fitsGear, muscle, needle, place, profile],
   );
 
   const mine = state.customs.filter((workout) => !needle || norm(workout.name).includes(needle));
@@ -44,8 +52,8 @@ export function Workouts() {
       <p className="eyebrow">Modelos e os seus</p>
       <h1 className="display">Treinos</h1>
       <p className="lead">
-        Peito, costas, ombro, bíceps, tríceps, pernas e calistenia de casa ou parque. As repetições
-        seguem o objetivo de {goalById(goal).label.toLowerCase()} quando você começa.
+        Peito, costas, ombro, bíceps, tríceps, pernas, calistenia e sessões só de mobilidade. As
+        repetições seguem o objetivo de {goalById(goal).label.toLowerCase()} quando você começa.
       </p>
       <a className="btn" href={toHash({ name: "builder" })}>
         Montar um treino
@@ -57,6 +65,13 @@ export function Workouts() {
         onChange={(event) => setQuery(event.target.value)}
       />
       <div className="chip-row">
+        <button
+          type="button"
+          className={fitsGear ? "chip on" : "chip"}
+          onClick={() => setFitsGear((value) => !value)}
+        >
+          Cabe no que eu tenho
+        </button>
         <button type="button" className={place === "todos" ? "chip on" : "chip"} onClick={() => setPlace("todos")}>
           Todos
         </button>

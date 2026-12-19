@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ExerciseFigure } from "../components/ExerciseFigure";
 import { AudioGuide } from "../components/SpeakButton";
 import { ExercisePicker } from "../components/pickers";
+import { StretchOffer, StretchPlayer } from "../components/StretchFlow";
 import { Sheet } from "../components/ui";
 import { exerciseMap } from "../data/exercises";
 import { goalMeta, muscleLabel, patternLabel } from "../data/labels";
@@ -17,8 +18,13 @@ import {
   nextInRevezamento,
   normalizeSession,
   remainingExercises,
+  beginStretch,
+  finishStretchPhase,
+  markStretchDone,
+  offerCooldown,
   sessionLogExercises,
   sessionTotals,
+  skipStretchOffer,
   withCompleteExercise,
   withGoal,
   withRevezar,
@@ -64,6 +70,106 @@ export function Session() {
   }
 
   const live = session;
+
+  if (live.stretchOffer) {
+    const phase = live.stretchOffer;
+    return (
+      <div className="session-screen">
+        <StretchOffer
+          session={live}
+          phase={phase}
+          onStart={() => setSession(beginStretch(live, phase, state.profile))}
+          onSkip={() => {
+            const next = skipStretchOffer(live, phase);
+            if (phase === "pos") {
+              const totals = sessionTotals(next);
+              const minutes = Math.max(1, Math.round((Date.now() - next.startedAt) / 60000));
+              addLog({
+                id: createId(),
+                date: dateKey(),
+                ref: next.ref,
+                name: next.name,
+                goal: next.goal,
+                doneSets: totals.done,
+                totalSets: totals.total,
+                minutes,
+                exercises: sessionLogExercises(next),
+              });
+              setSession(null);
+              go({ name: "home" });
+              return;
+            }
+            setSession(next);
+          }}
+        />
+      </div>
+    );
+  }
+
+  if (live.stretchMode) {
+    const phase = live.stretchMode;
+    function leaveStretch() {
+      const next = finishStretchPhase(live);
+      if (phase === "pos") {
+        const totals = sessionTotals(next);
+        const minutes = Math.max(1, Math.round((Date.now() - next.startedAt) / 60000));
+        addLog({
+          id: createId(),
+          date: dateKey(),
+          ref: next.ref,
+          name: next.name,
+          goal: next.goal,
+          doneSets: totals.done,
+          totalSets: totals.total,
+          minutes,
+          exercises: sessionLogExercises(next),
+        });
+        setSession(null);
+        go({ name: "home" });
+        return;
+      }
+      setSession(next);
+    }
+    return (
+      <div className="session-screen">
+        <StretchPlayer
+          session={live}
+          sound={state.sound}
+          onDone={() => {
+            const marked = markStretchDone(live, live.stretchIndex ?? 0);
+            const allDone = (marked.stretchDone ?? []).every(Boolean);
+            if (allDone) {
+              const next = finishStretchPhase(marked);
+              if (phase === "pos") {
+                const totals = sessionTotals(next);
+                const minutes = Math.max(1, Math.round((Date.now() - next.startedAt) / 60000));
+                addLog({
+                  id: createId(),
+                  date: dateKey(),
+                  ref: next.ref,
+                  name: next.name,
+                  goal: next.goal,
+                  doneSets: totals.done,
+                  totalSets: totals.total,
+                  minutes,
+                  exercises: sessionLogExercises(next),
+                });
+                setSession(null);
+                go({ name: "home" });
+                return;
+              }
+              setSession(next);
+              return;
+            }
+            setSession(marked);
+          }}
+          onSkipRest={leaveStretch}
+          onLeave={leaveStretch}
+        />
+      </div>
+    );
+  }
+
   const exerciseId = live.exerciseIds[live.index];
   const exercise = exerciseId ? exerciseMap.get(exerciseId) : undefined;
   const prescription = exercise ? prescribe(exercise, live.goal, state.profile) : null;
@@ -107,7 +213,7 @@ export function Session() {
     }
   }
 
-  function finish() {
+  function saveAndLeave() {
     const totals = sessionTotals(live);
     if (totals.done === 0) {
       setWarn("Marque ao menos uma série para registrar o dia.");
@@ -127,6 +233,20 @@ export function Session() {
     });
     setSession(null);
     go({ name: "home" });
+  }
+
+  function finish() {
+    const totals = sessionTotals(live);
+    if (totals.done === 0) {
+      setWarn("Marque ao menos uma série para registrar o dia.");
+      return;
+    }
+    if (!live.cooldownHandled) {
+      setSession(offerCooldown(live, state.profile));
+      setSheet(null);
+      return;
+    }
+    saveAndLeave();
   }
 
   function completeExercise() {
@@ -521,6 +641,7 @@ export function Session() {
           place={live.place}
           gear={state.profile?.gear}
           exclude={live.exerciseIds}
+          kind="treino"
           multi
           onClose={() => setSheet(null)}
           onPickMany={(ids) => {
@@ -537,6 +658,7 @@ export function Session() {
           gear={state.profile?.gear}
           muscle={exercise.muscles[0]}
           exclude={[exercise.id]}
+          kind="treino"
           onClose={() => setSheet(null)}
           onPick={(id) => {
             setSession(withSwap(live, live.index, id));

@@ -59,7 +59,13 @@ export function Builder({ from, seedId }: { from?: string; seedId?: string }) {
     setIds(result.exercises.map((exercise) => exercise.id));
     setNote(result.note);
     if (!name.trim()) {
-      setName(fullBody || focuses.length === 0 ? "Corpo inteiro" : dayName(focuses));
+      setName(
+        goal === "mobilidade"
+          ? "Mobilidade"
+          : fullBody || focuses.length === 0
+            ? "Corpo inteiro"
+            : dayName(focuses),
+      );
     }
   }
 
@@ -197,6 +203,7 @@ export function Builder({ from, seedId }: { from?: string; seedId?: string }) {
           place={place}
           gear={gear}
           exclude={ids}
+          kind="todos"
           onClose={() => setPicking(false)}
           onPick={(id) => {
             setIds((current) => [...current, id]);

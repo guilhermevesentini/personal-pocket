@@ -96,6 +96,15 @@ export const goalNutrition: Record<GoalId, GoalNutrition> = {
     burnPerMin: 9,
     refuelWorkout: true,
   },
+  mobilidade: {
+    baseKcal: 2200,
+    protein: 0.28,
+    carbs: 0.42,
+    fat: 0.3,
+    tip: "Sessão leve pede comida de manutenção: proteína, verdura e água ao longo do dia.",
+    burnPerMin: 4,
+    refuelWorkout: false,
+  },
 };
 
 export const levelKcalAdjust: Record<Level, number> = {
@@ -110,7 +119,7 @@ export const mealTemplates: MealTemplate[] = [
     id: "cafe-ovos-aveia",
     slot: "cafe",
     title: "Ovos com aveia",
-    goals: ["hipertrofia", "forca", "resistencia", "definicao"],
+    goals: ["hipertrofia", "forca", "resistencia", "definicao", "mobilidade"],
     baseKcal: 550,
     items: [
       { name: "Ovos", portion: "3 unidades" },
@@ -163,7 +172,7 @@ export const mealTemplates: MealTemplate[] = [
     id: "almoco-frango-arroz",
     slot: "almoco",
     title: "Frango com arroz e feijão",
-    goals: ["hipertrofia", "forca", "resistencia", "definicao", "emagrecimento"],
+    goals: ["hipertrofia", "forca", "resistencia", "definicao", "emagrecimento", "mobilidade"],
     baseKcal: 700,
     items: [
       { name: "Peito de frango grelhado", portion: "150–180 g" },
@@ -202,7 +211,7 @@ export const mealTemplates: MealTemplate[] = [
     id: "almoco-ovo-arroz",
     slot: "almoco",
     title: "Ovos com arroz e legumes",
-    goals: ["emagrecimento", "definicao", "hipertrofia", "resistencia"],
+    goals: ["emagrecimento", "definicao", "hipertrofia", "resistencia", "mobilidade"],
     baseKcal: 620,
     items: [
       { name: "Ovos", portion: "3–4 unidades" },
@@ -215,7 +224,7 @@ export const mealTemplates: MealTemplate[] = [
     id: "lanche-whey-fruta",
     slot: "lanche",
     title: "Shake com fruta",
-    goals: ["hipertrofia", "forca", "definicao", "emagrecimento", "resistencia"],
+    goals: ["hipertrofia", "forca", "definicao", "emagrecimento", "resistencia", "mobilidade"],
     baseKcal: 280,
     items: [
       { name: "Whey ou leite", portion: "1 scoop / 200 ml" },
@@ -239,7 +248,7 @@ export const mealTemplates: MealTemplate[] = [
     id: "lanche-pao-atum",
     slot: "lanche",
     title: "Pão com atum",
-    goals: ["hipertrofia", "forca", "resistencia", "definicao"],
+    goals: ["hipertrofia", "forca", "resistencia", "definicao", "mobilidade"],
     baseKcal: 350,
     items: [
       { name: "Pão integral", portion: "1–2 fatias" },
@@ -263,7 +272,7 @@ export const mealTemplates: MealTemplate[] = [
     id: "jantar-frango-legumes",
     slot: "jantar",
     title: "Frango com legumes",
-    goals: ["emagrecimento", "definicao", "hipertrofia", "forca", "resistencia"],
+    goals: ["emagrecimento", "definicao", "hipertrofia", "forca", "resistencia", "mobilidade"],
     baseKcal: 550,
     items: [
       { name: "Frango grelhado", portion: "140–160 g" },

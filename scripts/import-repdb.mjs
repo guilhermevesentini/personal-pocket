@@ -571,7 +571,30 @@ function convert(ex) {
   };
   if (ex.variation_group) out.family = ex.variation_group;
   if (ex.category === "stretching") {
+    out.kind = "alongamento";
     out.caution = "Alongamento suave: pare se sentir dor aguda.";
+  } else {
+    out.kind = "treino";
+  }
+  if (/^captains-chair-/.test(ex.id)) {
+    out.equipment = ["Cadeira romana"];
+    out.env = ["academia"];
+  } else if (ex.id === "back-extension" || ex.id === "hyperextension-hold-bench") {
+    out.equipment = ["Banco romano"];
+    out.env = ["academia"];
+  } else if (ex.id === "box-squat") {
+    out.equipment = ["Caixote"];
+    out.env = ["academia"];
+  } else if (
+    ["bench-dips", "bench-decline-plank-hold", "bench-leg-pull-in", "triceps-dip-hold-bench"].includes(
+      ex.id,
+    ) ||
+    (ex.id.startsWith("bench-") &&
+      out.equipment.every((item) => /peso do corpo|banco/i.test(item)))
+  ) {
+    out.equipment = ["Banco"];
+    if (!out.env.includes("indoor")) out.env = [...out.env, "indoor"];
+    if (!out.env.includes("academia")) out.env = [...out.env, "academia"];
   }
   return out;
 }

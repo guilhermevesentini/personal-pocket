@@ -1,19 +1,29 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ExerciseFigure } from "../components/ExerciseFigure";
-import { exercises } from "../data/exercises";
+import { exercises, isStretch } from "../data/exercises";
 import { envLabel, levelLabel, muscleLabel, muscleOrder } from "../data/labels";
 import { prescribe } from "../data/prescriptions";
+import { isMobilityMove } from "../lib/mobility";
 import { norm } from "../lib/text";
 import { toHash } from "../router";
 import { useApp } from "../state";
-import type { Env, Level, Muscle } from "../types";
+import type { Env, ExerciseKind, GoalId, Level, Muscle } from "../types";
+
+type LibraryKind = ExerciseKind | "mobilidade" | "todos";
 
 const PAGE_SIZE = 36;
 
-export function Library({ initialQuery }: { initialQuery: string }) {
+export function Library({
+  initialQuery,
+  initialKind,
+}: {
+  initialQuery: string;
+  initialKind?: ExerciseKind | "mobilidade";
+}) {
   const { state } = useApp();
   const profile = state.profile;
   const [query, setQuery] = useState(initialQuery);
+  const [kind, setKind] = useState<LibraryKind>(initialKind ?? "todos");
   const [env, setEnv] = useState<Env | "todos">("todos");
   const [muscle, setMuscle] = useState<Muscle | "todos">("todos");
   const [level, setLevel] = useState<Level | "todos">("todos");
@@ -21,10 +31,19 @@ export function Library({ initialQuery }: { initialQuery: string }) {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const goal = profile?.goal ?? "hipertrofia";
 
+  useEffect(() => {
+    setQuery(initialQuery);
+    setKind(initialKind ?? "todos");
+    setVisibleCount(PAGE_SIZE);
+  }, [initialKind, initialQuery]);
+
   const filtered = useMemo(() => {
     const needle = norm(query);
     return exercises
       .filter((exercise) => {
+        if (kind === "alongamento" && !isStretch(exercise)) return false;
+        if (kind === "mobilidade" && !isMobilityMove(exercise)) return false;
+        if (kind === "treino" && isStretch(exercise)) return false;
         if (env !== "todos" && !exercise.env.includes(env)) return false;
         if (muscle !== "todos" && exercise.muscles[0] !== muscle) return false;
         if (level !== "todos" && exercise.level !== level) return false;
@@ -36,12 +55,15 @@ export function Library({ initialQuery }: { initialQuery: string }) {
             ...exercise.aliases,
             ...exercise.equipment,
             muscleLabel[exercise.muscles[0]],
+            isMobilityMove(exercise)
+              ? "alongamento mobilidade circulacao flexibilidade articulacao"
+              : "treino",
           ].join(" "),
         );
         return blob.includes(needle);
       })
       .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
-  }, [env, level, muscle, query]);
+  }, [env, kind, level, muscle, query]);
 
   const grouped = muscleOrder
     .map((item) => ({
@@ -50,7 +72,12 @@ export function Library({ initialQuery }: { initialQuery: string }) {
     }))
     .filter((group) => group.items.length > 0);
 
-  const searching = Boolean(query.trim()) || muscle !== "todos" || level !== "todos" || env !== "todos";
+  const searching =
+    Boolean(query.trim()) ||
+    muscle !== "todos" ||
+    level !== "todos" ||
+    env !== "todos" ||
+    kind !== "todos";
   const pageItems = searching ? filtered.slice(0, visibleCount) : [];
 
   function resetFilters(next: () => void) {
@@ -64,7 +91,8 @@ export function Library({ initialQuery }: { initialQuery: string }) {
       <h1 className="display">Exercícios</h1>
       <p className="lead">
         {filtered.length} de {exercises.length}. Abra um movimento para ver o passo a passo e as
-        repetições de cada objetivo.
+        repetições de cada objetivo. Mobilidade junta alongamento, circulação e soltura de
+        articulação, sem musculação.
       </p>
       <input
         type="search"
@@ -75,6 +103,26 @@ export function Library({ initialQuery }: { initialQuery: string }) {
           setVisibleCount(PAGE_SIZE);
         }}
       />
+      <div className="chip-row">
+        <Filter on={kind === "todos"} onClick={() => resetFilters(() => setKind("todos"))}>
+          Tudo
+        </Filter>
+        <Filter on={kind === "treino"} onClick={() => resetFilters(() => setKind("treino"))}>
+          Treino
+        </Filter>
+        <Filter
+          on={kind === "alongamento"}
+          onClick={() => resetFilters(() => setKind("alongamento"))}
+        >
+          Alongamentos
+        </Filter>
+        <Filter
+          on={kind === "mobilidade"}
+          onClick={() => resetFilters(() => setKind("mobilidade"))}
+        >
+          Mobilidade
+        </Filter>
+      </div>
       <div className="chip-row">
         <Filter on={env === "todos"} onClick={() => resetFilters(() => setEnv("todos"))}>
           Todos os lugares
@@ -187,7 +235,7 @@ function Filter({
   );
 }
 
-function ExerciseCard({ id, goal }: { id: string; goal: "hipertrofia" | "forca" | "definicao" | "emagrecimento" | "resistencia" }) {
+function ExerciseCard({ id, goal }: { id: string; goal: GoalId }) {
   const { state } = useApp();
   const exercise = exercises.find((item) => item.id === id);
   if (!exercise) return null;

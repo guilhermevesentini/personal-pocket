@@ -1,7 +1,8 @@
-import { exercises } from "../data/exercises";
-import { defaultGearForPlace, exerciseFitsGear } from "../data/gear";
+import { exercises, isStretch } from "../data/exercises";
+import { defaultGearForPlace, exerciseFitsContext, exerciseFitsGear } from "../data/gear";
 import { formatGoalsLabel, intensityById, muscleLabel } from "../data/labels";
 import { dominantSuggestGoal, hasGoal, normalizeGoals } from "./goals";
+import { mobilityDays, suggestMobilitySession, wantsMobilityPlan } from "./mobility";
 import type {
   Env,
   Exercise,
@@ -136,8 +137,14 @@ function altPlan(days: Profile["daysPerWeek"], goal: GoalId): Muscle[][] | null 
 
 export function buildDays(profile: Profile) {
   const goals = normalizeGoals(profile.goals, profile.goal);
-  const dominant = dominantSuggestGoal(goals);
   const extra: string[] = [];
+  if (wantsMobilityPlan(goals, profile.goal)) {
+    extra.push(
+      "Semana só com circulação, alongamento e mobilidade. Sem musculação e sem carga alta.",
+    );
+    return { days: mobilityDays(profile.daysPerWeek), extra };
+  }
+  const dominant = dominantSuggestGoal(goals);
   const base =
     altPlan(profile.daysPerWeek, dominant) ?? defaultPlan(profile.daysPerWeek);
 
@@ -220,7 +227,32 @@ function score(
   if (hasGoal(goals, "emagrecimento") && exercise.pattern === "pliometrico") goalBias -= 10;
   if (hasGoal(goals, "hipertrofia") && exercise.pattern === "isolado") goalBias -= 4;
   if (hasGoal(goals, "resistencia") && exercise.pattern !== "isometrico") goalBias -= 3;
-  return levelPenalty + loadPenalty + outsidePenalty + gearBonus + goalBias + exercise.priority;
+  const neckPenalty = /neck|pescoco|queixo|chin-tuck/i.test(`${exercise.id} ${exercise.name}`)
+    ? 30
+    : 0;
+  const blob = `${exercise.id} ${exercise.name}`;
+  const filler =
+    /pose|postura|walk|caminhada|heel-to-toe|bear-crawl|inchworm|running|jumping-jack|tandem|chair-pose|locust|reverse-tabletop|shoulderstand|bow-pose|warrior|heel-flick|butt-kick/i.test(
+      blob,
+    );
+  const fatLoss = hasGoal(goals, "emagrecimento") || hasGoal(goals, "resistencia");
+  const fillerPenalty = filler ? (fatLoss ? 8 : 28) : 0;
+  const stapleBonus = /push-up|flexao|bodyweight-squat|reverse-lunge|glute-bridge|superman|bird-dog|plank|pike-push|diamond-push|barra-australiana|calf-raise|overhead-press|lateral-raise|dead-bug|mountain-climber|hip-thrust/i.test(
+    blob,
+  )
+    ? -12
+    : 0;
+  return (
+    levelPenalty +
+    loadPenalty +
+    outsidePenalty +
+    gearBonus +
+    goalBias +
+    neckPenalty +
+    fillerPenalty +
+    stapleBonus +
+    exercise.priority
+  );
 }
 
 function sessionCount(level: Level, intensity: IntensityId) {
@@ -252,6 +284,9 @@ export function suggestSession(opts: {
 }) {
   const goals = normalizeGoals(opts.goals, opts.goal);
   const intensity = opts.intensity ?? "moderado";
+  if (wantsMobilityPlan(goals, opts.goal)) {
+    return suggestMobilitySession({ ...opts, goals, intensity });
+  }
   const count = sessionCount(opts.level, intensity);
   const gear = opts.gear?.length ? opts.gear : defaultGearForPlace(opts.place);
   const chosen =
@@ -264,10 +299,11 @@ export function suggestSession(opts: {
   const pool = shuffleSoft(
     exercises.filter(
       (exercise) =>
-        exercise.env.includes(opts.place) &&
+        !isStretch(exercise) &&
+        !/neck|chin-tuck|pescoco/i.test(`${exercise.id} ${exercise.name}`) &&
+        exerciseFitsContext(exercise, opts.place, gear) &&
         !opts.avoid?.has(exercise.id) &&
-        rank[exercise.level] <= rank[opts.level] &&
-        exerciseFitsGear(exercise.equipment, gear),
+        rank[exercise.level] <= rank[opts.level],
     ),
     salt,
   ).sort(
@@ -281,14 +317,19 @@ export function suggestSession(opts: {
 
   function take(list: Exercise[], amount: number) {
     let got = 0;
-    for (const exercise of list) {
-      if (got >= amount || picked.length >= count) break;
-      const family = exercise.family ?? exercise.id;
-      if (picked.some((item) => item.id === exercise.id) || families.has(family)) continue;
-      picked.push(exercise);
-      families.add(family);
-      got += 1;
-    }
+    const pickFrom = (respectFamily: boolean) => {
+      for (const exercise of list) {
+        if (got >= amount || picked.length >= count) break;
+        const family = exercise.family ?? exercise.id;
+        if (picked.some((item) => item.id === exercise.id)) continue;
+        if (respectFamily && families.has(family)) continue;
+        picked.push(exercise);
+        families.add(family);
+        got += 1;
+      }
+    };
+    pickFrom(true);
+    if (got < amount) pickFrom(false);
     return got;
   }
 
@@ -297,12 +338,20 @@ export function suggestSession(opts: {
       (exercise) => exercise.muscles[0] === muscle && exercise.pattern === "composto",
     );
     if (take(compounds, 1) === 0) {
-      take(
-        pool.filter(
-          (exercise) => exercise.muscles[0] === muscle && exercise.pattern !== "isometrico",
-        ),
-        1,
+      const primary = pool.filter(
+        (exercise) => exercise.muscles[0] === muscle && exercise.pattern !== "isometrico",
       );
+      if (take(primary, 1) === 0) {
+        take(
+          pool.filter(
+            (exercise) =>
+              exercise.muscles[1] === muscle &&
+              exercise.pattern === "composto" &&
+              (exercise.muscles[0] === muscle || targets.includes(exercise.muscles[0])),
+          ),
+          1,
+        );
+      }
     }
   }
 
@@ -342,11 +391,21 @@ export function suggestSession(opts: {
     count,
   );
   if (picked.length < Math.min(4, count)) {
+    const fatLoss = hasGoal(goals, "emagrecimento") || hasGoal(goals, "resistencia");
     take(
-      pool.filter(
-        (exercise) =>
-          targets.includes(exercise.muscles[0]) || exercise.muscles[0] === "abdomen",
-      ),
+      pool.filter((exercise) => {
+        if (!targets.includes(exercise.muscles[0])) return false;
+        if (fatLoss) return true;
+        return !/pose|postura|locust|reverse-tabletop|shoulderstand|bow-pose|warrior|chair-pose/i.test(
+          `${exercise.id} ${exercise.name}`,
+        );
+      }),
+      count,
+    );
+  }
+  if (picked.length < Math.min(4, count) && (explicitAbs || targets.length === 0)) {
+    take(
+      pool.filter((exercise) => exercise.muscles[0] === "abdomen"),
       count,
     );
   }
@@ -434,10 +493,16 @@ export function suggestWeek(profile: Profile) {
       },
     ];
   });
-  const note = [
-    `Semana sugerida para ${formatGoalsLabel(goals).toLowerCase()}, intensidade ${intensityById(profile.intensity).label.toLowerCase()}, no local, com o que você tem e na quantidade de dias que escolheu.`,
-    ...extra,
-    "Qualquer dia pode ser trocado.",
-  ].join(" ");
+  const note = wantsMobilityPlan(goals, profile.goal)
+    ? [
+        `Semana de mobilidade para circulação, flexibilidade e articulações, intensidade ${intensityById(profile.intensity).label.toLowerCase()}, no local e com o que você tem.`,
+        ...extra,
+        "Qualquer dia pode ser trocado.",
+      ].join(" ")
+    : [
+        `Semana sugerida para ${formatGoalsLabel(goals).toLowerCase()}, intensidade ${intensityById(profile.intensity).label.toLowerCase()}, no local, com o que você tem e na quantidade de dias que escolheu.`,
+        ...extra,
+        "Qualquer dia pode ser trocado.",
+      ].join(" ");
   return { workouts, week, note };
 }

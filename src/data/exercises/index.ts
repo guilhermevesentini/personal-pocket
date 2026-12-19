@@ -1,13 +1,16 @@
 import type { Exercise } from "../../types";
 import { presets } from "../presets";
 import { lastroExtras } from "./lastro-extras";
+import { normalizeExercise } from "./normalize";
 import repdbGenerated from "./repdb.generated.json";
 
-export const repdbExercises = repdbGenerated as Exercise[];
+export const repdbExercises = (repdbGenerated as Exercise[]).map(normalizeExercise);
 
-export const exercises: Exercise[] = [...repdbExercises, ...lastroExtras];
+export const exercises: Exercise[] = [...repdbExercises, ...lastroExtras.map(normalizeExercise)];
 
 export const exerciseMap = new Map(exercises.map((exercise) => [exercise.id, exercise]));
+
+export { isStretch } from "./normalize";
 
 export function assertData() {
   const seen = new Set<string>();

@@ -162,7 +162,7 @@ export function exerciseGearNeeds(equipment: string[]): GearId[] {
   const needs = new Set<GearId>();
   for (const raw of equipment) {
     const text = raw.toLowerCase();
-    if (/peso do corpo|bodyweight|nenhum/.test(text)) {
+    if (/peso do corpo|bodyweight|nenhum|mesa|barra baixa|parede|wall|apoio/.test(text)) {
       needs.add("corporal");
       continue;
     }
@@ -176,6 +176,15 @@ export function exerciseGearNeeds(equipment: string[]): GearId[] {
     }
     if (/el[aá]stic|band|faixa/.test(text)) {
       needs.add("elastico");
+      continue;
+    }
+    // Máquina antes de "pull-up": Assisted Pullup Machine não é barra fixa.
+    if (
+      /smith|cabo|cable|m[aá]quina|machine|assisted|assistid|leg press|hack|puxada|peck|crossover|extensora|flexora|polia|sled|esteira|bike|remo|erg|corda naval/.test(
+        text,
+      )
+    ) {
+      needs.add("academia");
       continue;
     }
     if (/barra fixa|pull.?up|chin.?up/.test(text)) {
@@ -194,26 +203,24 @@ export function exerciseGearNeeds(equipment: string[]): GearId[] {
       needs.add("trx");
       continue;
     }
+    if (/banco romano|cadeira romana|captain|roman chair/.test(text)) {
+      needs.add("academia");
+      continue;
+    }
     if (/banco|bench/.test(text)) {
       needs.add("banco");
       continue;
     }
     if (
-      /barra|barbell|anilhas|ez.?bar|w\b|hexagonal|smith|cabo|cable|m[aá]quina|machine|leg press|hack|puxada|peck|crossover|extensora|flexora|polia|sled|esteira|bike|remo|erg|corda naval|medicine|slam|wall ball|bosu|bola|caixa|caixote|sandbag|ghd|wrist roller|climbing rope/.test(
+      /barra|barbell|anilhas|ez.?bar|w\b|hexagonal|medicine|slam|wall ball|bosu|bola|caixa|caixote|sandbag|ghd|wrist roller|climbing rope/.test(
         text,
       )
     ) {
-      if (/smith|cabo|cable|m[aá]quina|machine|leg press|hack|puxada|peck|crossover|extensora|flexora|polia|sled|esteira|bike|remo|erg|corda naval/.test(text)) {
-        needs.add("academia");
-      } else if (/medicine|slam|wall ball|bosu|bola su|caixa|caixote|sandbag/.test(text)) {
+      if (/medicine|slam|wall ball|bosu|bola su|caixa|caixote|sandbag/.test(text)) {
         needs.add("academia");
       } else {
         needs.add("barra");
       }
-      continue;
-    }
-    if (/parede|wall/.test(text)) {
-      needs.add("corporal");
       continue;
     }
     // Desconhecido: exige sala de musculação para não vazar máquina sem o usuário ter
@@ -227,4 +234,24 @@ export function exerciseFitsGear(equipment: string[], gear: GearId[]): boolean {
   const owned = new Set(gear);
   const needs = exerciseGearNeeds(equipment);
   return needs.every((need) => need === "corporal" || owned.has(need));
+}
+
+/** Peso do corpo no chão ou na parede cabe em casa, praça e academia. */
+export function exerciseFitsPlace(
+  exercise: { env: Env[]; equipment: string[]; loading: "externa" | "corporal" },
+  place: Env,
+): boolean {
+  if (exercise.env.includes(place)) return true;
+  return (
+    exercise.loading === "corporal" &&
+    exerciseFitsGear(exercise.equipment, ["corporal"])
+  );
+}
+
+export function exerciseFitsContext(
+  exercise: { env: Env[]; equipment: string[]; loading: "externa" | "corporal" },
+  place: Env,
+  gear: GearId[],
+): boolean {
+  return exerciseFitsPlace(exercise, place) && exerciseFitsGear(exercise.equipment, gear);
 }

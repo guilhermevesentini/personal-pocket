@@ -467,6 +467,7 @@ input, select {
   align-content: space-between;
 }
 .poster { background: var(--accent); color: var(--ink); }
+.poster .caution { background: rgba(22, 32, 6, 0.12); color: var(--ink); }
 .poster.quiet { background: var(--bg-3); color: var(--text); }
 .poster h2 {
   font-family: var(--display);
@@ -710,7 +711,8 @@ button.card-row {
   background: #fff;
   aspect-ratio: 3 / 2;
 }
-.ex-figure.lg.is-motion { justify-self: stretch; width: min(100%, 720px); }
+.ex-figure.lg.is-motion,
+.ex-figure.md.is-motion { justify-self: stretch; width: min(100%, 720px); }
 .motion-slider {
   width: 100%;
   display: grid;
@@ -771,7 +773,7 @@ button.card-row {
   position: absolute;
   inset: 0;
   opacity: 0;
-  transition: opacity 0.85s ease;
+  transition: opacity 0.35s ease;
   pointer-events: none;
 }
 .loop-layer.is-on { opacity: 1; }

@@ -65,7 +65,7 @@ function LoopDemo({
 
   useEffect(() => {
     if (!active) return;
-    const id = window.setInterval(() => setPhase((value) => (value === 0 ? 1 : 0)), 2000);
+    const id = window.setInterval(() => setPhase((value) => (value === 0 ? 1 : 0)), 900);
     return () => window.clearInterval(id);
   }, [active]);
 
@@ -96,12 +96,14 @@ function MotionSlider({
   gif,
   name,
   priority,
+  startAt = 0,
   onError,
 }: {
   src: [string, string];
   gif?: string;
   name: string;
   priority: boolean;
+  startAt?: number;
   onError: () => void;
 }) {
   const slides: Slide[] = [
@@ -111,7 +113,7 @@ function MotionSlider({
       ? { key: "gif", label: "Movimento", kind: "gif", src: gif }
       : { key: "loop", label: "Movimento", kind: "loop", src },
   ];
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(startAt);
   const startX = useRef<number | null>(null);
   const dragging = useRef(false);
 
@@ -269,8 +271,8 @@ export function ExerciseFigure({
         </figure>
       );
     }
-    // Carrossel com demonstração animada só na tela do exercício (size lg).
-    if (size === "lg") {
+    // Par Início/Fim vira carrossel: o terceiro slide anima as duas imagens.
+    if (size === "lg" || size === "md") {
       return (
         <figure className={`${classes} is-photo is-motion`}>
           <MotionSlider
@@ -278,9 +280,10 @@ export function ExerciseFigure({
             gif={media.gif}
             name={exercise.name}
             priority={priority}
+            startAt={size === "md" ? 2 : 0}
             onError={() => setFailed(true)}
           />
-          <figcaption>{credit(media.source)}</figcaption>
+          {size === "lg" && <figcaption>{credit(media.source)}</figcaption>}
         </figure>
       );
     }

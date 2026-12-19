@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { exerciseMap, exercises } from "../data/exercises";
-import { exerciseFitsGear } from "../data/gear";
+import { exerciseMap, exercises, isStretch } from "../data/exercises";
+import { exerciseFitsContext, exerciseFitsGear, exerciseFitsPlace } from "../data/gear";
 import { envLabel, muscleLabel } from "../data/labels";
 import { presets } from "../data/presets";
 import { norm } from "../lib/text";
@@ -16,6 +16,7 @@ export function ExercisePicker({
   muscle,
   exclude = [],
   multi = false,
+  kind = "treino",
   onClose,
   onPick,
   onPickMany,
@@ -26,6 +27,7 @@ export function ExercisePicker({
   muscle?: Muscle;
   exclude?: string[];
   multi?: boolean;
+  kind?: "treino" | "alongamento" | "todos";
   onClose: () => void;
   onPick?: (id: string) => void;
   onPickMany?: (ids: string[]) => void;
@@ -36,16 +38,19 @@ export function ExercisePicker({
     const needle = norm(query);
     return exercises.filter((exercise) => {
       if (exclude.includes(exercise.id)) return false;
-      if (place && !exercise.env.includes(place)) return false;
+      if (kind === "treino" && isStretch(exercise)) return false;
+      if (kind === "alongamento" && !isStretch(exercise)) return false;
+      if (place && gear?.length && !exerciseFitsContext(exercise, place, gear)) return false;
+      if (place && !gear?.length && !exerciseFitsPlace(exercise, place)) return false;
       if (gear?.length && !exerciseFitsGear(exercise.equipment, gear)) return false;
-      if (muscle && exercise.muscles[0] !== muscle) return false;
+      if (muscle && exercise.muscles[0] !== muscle && !exercise.muscles.includes(muscle)) return false;
       if (!needle) return true;
       const blob = norm(
         [exercise.name, exercise.summary, ...exercise.aliases, ...exercise.equipment].join(" "),
       );
       return blob.includes(needle);
     });
-  }, [exclude, gear, muscle, place, query]);
+  }, [exclude, gear, kind, muscle, place, query]);
 
   function toggle(id: string) {
     setSelected((current) =>

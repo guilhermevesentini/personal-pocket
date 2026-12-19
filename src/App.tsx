@@ -91,7 +91,7 @@ function render(view: View) {
     case "home":
       return <Home />;
     case "library":
-      return <Library initialQuery={view.q} />;
+      return <Library initialQuery={view.q} initialKind={view.kind} />;
     case "exercise":
       return <ExerciseDetail id={view.id} />;
     case "workouts":

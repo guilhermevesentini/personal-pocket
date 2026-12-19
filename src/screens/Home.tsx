@@ -7,7 +7,7 @@ import { dateKey, formatLong, mondayIndex, streak, weekDates, weekDayLabels } fr
 import { createSession } from "../lib/session";
 import { nutritionDayPlan } from "../lib/nutrition";
 import { cap } from "../lib/text";
-import { estimateMinutes, resolveWorkout } from "../lib/workouts";
+import { estimateMinutes, resolveWorkout, unfitWorkoutMoves } from "../lib/workouts";
 import { toHash } from "../router";
 import { useApp } from "../state";
 
@@ -45,11 +45,18 @@ export function Home() {
     .map(([ref]) => ({ ref, workout: resolveWorkout(ref, state.customs) }))
     .filter((item) => item.workout)
     .slice(0, 6);
+  const unfit = planned ? unfitWorkoutMoves(planned.exerciseIds, user.place, user.gear) : [];
   const likedExercises = Object.entries(state.exerciseVotes)
     .filter(([, vote]) => vote === "like")
     .map(([id]) => exerciseMap.get(id))
     .filter((item): item is NonNullable<typeof item> => Boolean(item))
     .slice(0, 6);
+  const mobilityRef =
+    user.place === "academia"
+      ? "preset:mobilidade-academia"
+      : user.place === "outdoor"
+        ? "preset:mobilidade-parque"
+        : "preset:mobilidade-casa";
 
   function start() {
     if (!planned) return;
@@ -95,6 +102,12 @@ export function Home() {
               ? `${planned.exerciseIds.length} exercícios · cerca de ${estimateMinutes(planned.exerciseIds, user.goal, user)} min`
               : "Se quiser treinar mesmo assim, pega um modelo pronto ou monta o seu."}
           </p>
+          {unfit.length > 0 && (
+            <p className="caution">
+              Este treino tem exercício que não combina com o lugar e o equipamento do seu perfil.
+              Refaça a semana para montar de novo só com o que você tem.
+            </p>
+          )}
           {planned && (
             <ul className="today-moves">
               {planned.exerciseIds.slice(0, 6).map((id) => {
@@ -116,6 +129,11 @@ export function Home() {
               <a className="btn ink" href={toHash({ name: "workout", ref: planned.ref })}>
                 Ver ficha
               </a>
+              {unfit.length > 0 && (
+                <a className="btn ink" href={toHash({ name: "week" })}>
+                  Refazer a semana
+                </a>
+              )}
             </>
           ) : (
             <a className="btn dark" href={toHash({ name: "workouts" })}>
@@ -311,6 +329,15 @@ export function Home() {
           </button>
         </div>
       </form>
+      <a className="btn ghost" href={toHash({ name: "library", q: "", kind: "mobilidade" })}>
+        Ver só mobilidade
+      </a>
+      <a className="btn ghost" href={toHash({ name: "workout", ref: mobilityRef })}>
+        Sessão de circulação e articulações
+      </a>
+      <a className="btn ghost" href={toHash({ name: "library", q: "", kind: "alongamento" })}>
+        Ver só alongamentos
+      </a>
     </div>
   );
 }

@@ -3,12 +3,14 @@ import { ExerciseFigure } from "../components/ExerciseFigure";
 import { ExerciseLine } from "../components/ui";
 import { VoteButtons } from "../components/VoteButtons";
 import { exerciseMap } from "../data/exercises";
+import { isMobilityWorkout } from "../lib/mobility";
 import { envLabel, goalById, goalMeta, levelLabel, muscleLabel } from "../data/labels";
 import { prescribe } from "../data/prescriptions";
 import { weekDayLabels } from "../lib/dates";
 import { createSession, groupsFromSelection } from "../lib/session";
+import { stretchesForWorkout } from "../lib/stretch";
 import { formatRest } from "../lib/text";
-import { estimateMinutes, resolveWorkout } from "../lib/workouts";
+import { estimateMinutes, resolveWorkout, unfitWorkoutMoves } from "../lib/workouts";
 import { toHash } from "../router";
 import { useApp } from "../state";
 import type { GoalId } from "../types";
@@ -35,6 +37,26 @@ export function WorkoutDetail({ workoutRef }: { workoutRef: string }) {
   }
 
   const current = workout;
+  const unfit = unfitWorkoutMoves(workout.exerciseIds, profile.place, profile.gear);
+  const mobilityOnly = isMobilityWorkout(workout.exerciseIds, exerciseMap);
+  const warmup = mobilityOnly
+    ? []
+    : stretchesForWorkout(
+        workout.exerciseIds,
+        workout.place,
+        profile.gear,
+        "pre",
+        profile.level,
+      );
+  const cooldown = mobilityOnly
+    ? []
+    : stretchesForWorkout(
+        workout.exerciseIds,
+        workout.place,
+        profile.gear,
+        "pos",
+        profile.level,
+      );
 
   function togglePick(id: string) {
     setPicked((list) => (list.includes(id) ? list.filter((item) => item !== id) : [...list, id]));
@@ -58,6 +80,12 @@ export function WorkoutDetail({ workoutRef }: { workoutRef: string }) {
       <h1 className="display">{workout.name}</h1>
       {workout.blurb && <p className="lead">{workout.blurb}</p>}
       {workout.note && <p className="note">{workout.note}</p>}
+      {unfit.length > 0 && (
+        <p className="caution">
+          Há exercício neste treino que pede um equipamento ou lugar diferente do seu perfil.
+          Troque o movimento ou refaça a semana com o que você tem agora.
+        </p>
+      )}
       <VoteButtons
         value={state.workoutVotes[workout.ref] ?? null}
         onChange={(vote) => setWorkoutVote(workout.ref, vote)}
@@ -125,6 +153,27 @@ export function WorkoutDetail({ workoutRef }: { workoutRef: string }) {
           );
         })}
       </div>
+      {(warmup.length > 0 || cooldown.length > 0) && (
+        <section className="stack tight">
+          <h2>Alongamento, se quiser</h2>
+          <p className="muted">
+            Antes e depois do treino o app oferece uma sessão curta com estes movimentos, escolhidos
+            para os músculos desta ficha. Dá para pular.
+          </p>
+          {warmup.length > 0 && (
+            <p>
+              <strong>Antes: </strong>
+              {warmup.map((id) => exerciseMap.get(id)?.name ?? id).join(" · ")}
+            </p>
+          )}
+          {cooldown.length > 0 && (
+            <p>
+              <strong>Depois: </strong>
+              {cooldown.map((id) => exerciseMap.get(id)?.name ?? id).join(" · ")}
+            </p>
+          )}
+        </section>
+      )}
       {workout.source && <p className="footer-note">{workout.source}</p>}
 
       <div className="row-actions">

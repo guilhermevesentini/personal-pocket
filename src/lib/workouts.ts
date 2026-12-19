@@ -1,7 +1,8 @@
-import { exerciseMap } from "../data/exercises";
+import { exerciseMap, isStretch } from "../data/exercises";
+import { defaultGearForPlace, exerciseFitsContext } from "../data/gear";
 import { presetMap } from "../data/presets";
 import { prescribe } from "../data/prescriptions";
-import type { CustomWorkout, Env, GoalId, Profile, ResolvedWorkout } from "../types";
+import type { CustomWorkout, Env, GearId, GoalId, Profile, ResolvedWorkout } from "../types";
 
 export function resolveWorkout(
   ref: string,
@@ -73,6 +74,19 @@ export function estimateMinutes(
   }
   if (count === 0) return 0;
   return Math.max(15, Math.round(seconds / 60));
+}
+
+export function unfitWorkoutMoves(
+  ids: string[],
+  place: Env,
+  gear?: GearId[],
+) {
+  const owned = gear?.length ? gear : defaultGearForPlace(place);
+  return ids.filter((id) => {
+    const exercise = exerciseMap.get(id);
+    if (!exercise || isStretch(exercise)) return false;
+    return !exerciseFitsContext(exercise, place, owned);
+  });
 }
 
 export function totalSets(

@@ -60,6 +60,7 @@ const goalDelta: Record<GoalId, number> = {
   definicao: -250,
   emagrecimento: -450,
   resistencia: 100,
+  mobilidade: 0,
 };
 
 /** Meta de ingestão do dia (antes do ajuste fino do treino do dia). */
@@ -78,6 +79,7 @@ export function proteinPerKg(goal: GoalId, goals?: GoalId[]) {
     definicao: 2.2,
     emagrecimento: 2.2,
     resistencia: 1.6,
+    mobilidade: 1.4,
   };
   const list = normalizeGoals(goals, goal);
   const avg = list.reduce((sum, id) => sum + map[id], 0) / list.length;
@@ -106,6 +108,7 @@ export function workoutBurnKcal(
     definicao: 6.5,
     emagrecimento: 7,
     resistencia: 7.5,
+    mobilidade: 3.5,
   };
   const list = normalizeGoals(goals, goal);
   const avg = list.reduce((sum, id) => sum + met[id], 0) / list.length;

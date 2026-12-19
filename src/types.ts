@@ -20,7 +20,8 @@ export type GoalId =
   | "forca"
   | "definicao"
   | "emagrecimento"
-  | "resistencia";
+  | "resistencia"
+  | "mobilidade";
 
 /** Volume e esforço do treino sugerido. */
 export type IntensityId = "suave" | "moderado" | "intenso";
@@ -33,6 +34,9 @@ export type GearKitId =
   | "personalizado";
 
 export type Loading = "externa" | "corporal";
+
+/** Treino de força ou alongamento/mobilidade. */
+export type ExerciseKind = "treino" | "alongamento";
 
 /** Usado no BMR (Mifflin–St Jeor) e nos ajustes de treino. */
 export type SexId = "masc" | "fem";
@@ -62,6 +66,7 @@ export interface Exercise {
   pattern: Pattern;
   loading: Loading;
   priority: number;
+  kind?: ExerciseKind;
   family?: string;
   summary: string;
   steps: string[];
@@ -150,6 +155,8 @@ export interface LogEntry {
   exercises?: LogExercise[];
 }
 
+export type StretchPhase = "pre" | "pos";
+
 export interface ActiveSession {
   ref: string;
   name: string;
@@ -165,6 +172,15 @@ export interface ActiveSession {
    */
   groups: number[][];
   startedAt: number;
+  /** Oferta de alongamento antes ou depois do treino. */
+  stretchOffer?: StretchPhase | null;
+  /** Alongamento em andamento. */
+  stretchMode?: StretchPhase | null;
+  stretchIds?: string[];
+  stretchIndex?: number;
+  stretchDone?: boolean[];
+  warmupHandled?: boolean;
+  cooldownHandled?: boolean;
 }
 
 export type Vote = "like" | "dislike";

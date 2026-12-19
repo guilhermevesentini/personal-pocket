@@ -1,14 +1,23 @@
 import { exerciseMap } from "../data/exercises";
+import { defaultGearForPlace } from "../data/gear";
 import { prescribe } from "../data/prescriptions";
+import { isMobilityWorkout } from "./mobility";
+import { stretchesForWorkout } from "./stretch";
 import type {
   ActiveSession,
+  GearId,
   GoalId,
   LogExercise,
   Profile,
   ResolvedWorkout,
+  StretchPhase,
 } from "../types";
 
-type AgeProfile = Pick<Profile, "age" | "intensity" | "goals" | "goal"> | null | undefined;
+type AgeProfile =
+  | (Pick<Profile, "age" | "intensity" | "goals" | "goal"> &
+      Partial<Pick<Profile, "gear" | "place" | "level">>)
+  | null
+  | undefined;
 
 function checksFor(id: string, goal: GoalId, previous?: boolean[], profile?: AgeProfile) {
   const exercise = exerciseMap.get(id);
@@ -36,7 +45,28 @@ export function normalizeSession(session: ActiveSession): ActiveSession {
     if (!seen.has(i)) groups.push([i]);
   }
   const index = Math.min(Math.max(session.index, 0), Math.max(n - 1, 0));
-  return { ...session, groups, index };
+  const stretchIds = Array.isArray(session.stretchIds)
+    ? session.stretchIds.filter((id) => exerciseMap.has(id))
+    : [];
+  const stretchIndex = Math.min(
+    Math.max(session.stretchIndex ?? 0, 0),
+    Math.max(stretchIds.length - 1, 0),
+  );
+  const stretchDone = stretchIds.map((_, i) => Boolean(session.stretchDone?.[i]));
+  return {
+    ...session,
+    groups,
+    index,
+    stretchIds,
+    stretchIndex,
+    stretchDone,
+    stretchOffer: session.stretchOffer ?? null,
+    stretchMode: session.stretchMode ?? null,
+  };
+}
+
+function gearOf(profile: AgeProfile, place: ActiveSession["place"]): GearId[] {
+  return profile?.gear?.length ? profile.gear : defaultGearForPlace(place);
 }
 
 export function createSession(
@@ -46,6 +76,16 @@ export function createSession(
   profile?: AgeProfile,
 ): ActiveSession {
   const exerciseIds = workout.exerciseIds.filter((id) => exerciseMap.has(id));
+  const mobilityOnly = isMobilityWorkout(exerciseIds, exerciseMap);
+  const warmup = mobilityOnly
+    ? []
+    : stretchesForWorkout(
+        exerciseIds,
+        workout.place,
+        gearOf(profile, workout.place),
+        "pre",
+        profile?.level,
+      );
   const session: ActiveSession = {
     ref: workout.ref,
     name: workout.name,
@@ -56,8 +96,101 @@ export function createSession(
     checks: exerciseIds.map((id) => checksFor(id, goal, undefined, profile)),
     groups: groups?.length ? groups : soloGroups(exerciseIds.length),
     startedAt: Date.now(),
+    stretchOffer: warmup.length ? "pre" : null,
+    stretchMode: null,
+    stretchIds: warmup,
+    stretchIndex: 0,
+    stretchDone: warmup.map(() => false),
+    warmupHandled: warmup.length === 0,
+    cooldownHandled: mobilityOnly,
   };
   return normalizeSession(session);
+}
+
+export function beginStretch(
+  session: ActiveSession,
+  phase: StretchPhase,
+  profile?: AgeProfile,
+): ActiveSession {
+  const live = normalizeSession(session);
+  const ids =
+    phase === "pre" && live.stretchIds?.length
+      ? live.stretchIds
+      : stretchesForWorkout(
+          live.exerciseIds,
+          live.place,
+          gearOf(profile, live.place),
+          phase,
+          profile?.level,
+        );
+  return normalizeSession({
+    ...live,
+    stretchOffer: null,
+    stretchMode: phase,
+    stretchIds: ids,
+    stretchIndex: 0,
+    stretchDone: ids.map(() => false),
+    warmupHandled: phase === "pre" ? true : live.warmupHandled,
+  });
+}
+
+export function skipStretchOffer(session: ActiveSession, phase: StretchPhase): ActiveSession {
+  const live = normalizeSession(session);
+  return {
+    ...live,
+    stretchOffer: null,
+    stretchMode: null,
+    warmupHandled: phase === "pre" ? true : live.warmupHandled,
+    cooldownHandled: phase === "pos" ? true : live.cooldownHandled,
+  };
+}
+
+export function markStretchDone(session: ActiveSession, stretchIndex: number): ActiveSession {
+  const live = normalizeSession(session);
+  const stretchDone = (live.stretchDone ?? []).map((value, index) =>
+    index === stretchIndex ? true : value,
+  );
+  const nextOpen = stretchDone.findIndex((value) => !value);
+  return {
+    ...live,
+    stretchDone,
+    stretchIndex: nextOpen >= 0 ? nextOpen : stretchIndex,
+  };
+}
+
+export function finishStretchPhase(session: ActiveSession): ActiveSession {
+  const live = normalizeSession(session);
+  const phase = live.stretchMode;
+  return {
+    ...live,
+    stretchMode: null,
+    stretchOffer: null,
+    warmupHandled: phase === "pre" ? true : live.warmupHandled,
+    cooldownHandled: phase === "pos" ? true : live.cooldownHandled,
+  };
+}
+
+export function offerCooldown(session: ActiveSession, profile?: AgeProfile): ActiveSession {
+  const live = normalizeSession(session);
+  if (live.cooldownHandled) return live;
+  const ids = stretchesForWorkout(
+    live.exerciseIds,
+    live.place,
+    gearOf(profile, live.place),
+    "pos",
+    profile?.level,
+  );
+  if (!ids.length) {
+    return { ...live, cooldownHandled: true, stretchOffer: null };
+  }
+  return {
+    ...live,
+    stretchOffer: "pos",
+    stretchMode: null,
+    stretchIds: ids,
+    stretchIndex: 0,
+    stretchDone: ids.map(() => false),
+  };
 }
 
 export function withGoal(

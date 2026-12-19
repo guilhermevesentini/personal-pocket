@@ -32,7 +32,14 @@ const gearKits: GearKitId[] = [
 const KEY = "personal-pocket.v1";
 const LEGACY_KEY = "lastro.v1";
 
-const goals: GoalId[] = ["hipertrofia", "forca", "definicao", "emagrecimento", "resistencia"];
+const goals: GoalId[] = [
+  "hipertrofia",
+  "forca",
+  "definicao",
+  "emagrecimento",
+  "resistencia",
+  "mobilidade",
+];
 const places: Env[] = ["academia", "indoor", "outdoor"];
 const levels: Level[] = ["iniciante", "intermediario", "avancado"];
 const muscles: Muscle[] = [

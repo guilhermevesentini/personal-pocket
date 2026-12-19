@@ -149,7 +149,10 @@ export function Onboarding() {
         <section className="stack onboarding-body">
           <Disclaimer variant="compact" />
           <h2>O que você quer agora?</h2>
-          <p className="muted">Pode marcar mais de um objetivo. O treino combina os dois.</p>
+          <p className="muted">
+            Pode marcar mais de um objetivo de musculação. Circulação e articulações fica sozinho:
+            a semana usa só mobilidade, sem carga.
+          </p>
           <div className="choice-grid">
             {goalMeta.map((item) => (
               <button

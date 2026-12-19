@@ -106,6 +106,14 @@ export const goalMeta: {
     blurb: "Mais repetições e pouco descanso, para sustentar o esforço por mais tempo.",
     load: "Carga leve o bastante para terminar todas as repetições com o mesmo padrão.",
   },
+  {
+    id: "mobilidade",
+    label: "Circulação e articulações",
+    short: "Mobilidade",
+    blurb:
+      "Só movimento leve, alongamento e soltura. Foco em circulação, flexibilidade e articulações, sem carga de musculação.",
+    load: "Ritmo calmo. Amplitude confortável, sem quicar e sem buscar dor.",
+  },
 ];
 
 export function goalById(id: GoalId) {

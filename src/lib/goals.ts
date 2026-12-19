@@ -6,7 +6,14 @@ const allGoals: GoalId[] = [
   "definicao",
   "emagrecimento",
   "resistencia",
+  "mobilidade",
 ];
+
+/** Objetivo de circulação, flexibilidade e articulações: fica sozinho. */
+export function isMobilityOnly(goals: GoalId[]) {
+  const list = normalizeGoals(goals);
+  return list.length === 1 && list[0] === "mobilidade";
+}
 
 export function isGoalId(value: unknown): value is GoalId {
   return typeof value === "string" && allGoals.includes(value as GoalId);
@@ -27,12 +34,19 @@ export function withGoals(goals: GoalId[]): Pick<Profile, "goal" | "goals"> {
 }
 
 export function toggleGoal(current: GoalId[], id: GoalId): GoalId[] {
-  const has = current.includes(id);
-  if (has) {
-    if (current.length <= 1) return current;
-    return current.filter((item) => item !== id);
+  if (id === "mobilidade") {
+    return current.length === 1 && current[0] === "mobilidade" ? current : ["mobilidade"];
   }
-  return [...current, id];
+  const withoutMobility = current.filter((item) => item !== "mobilidade");
+  const base = withoutMobility.length
+    ? withoutMobility
+    : current.filter((item) => item !== "mobilidade");
+  const has = base.includes(id);
+  if (has) {
+    if (base.length <= 1) return base.length ? base : [id];
+    return base.filter((item) => item !== id);
+  }
+  return [...base, id];
 }
 
 export function isIntensityId(value: unknown): value is IntensityId {
@@ -63,6 +77,7 @@ export function dominantSuggestGoal(goals: GoalId[]): GoalId {
     "forca",
     "hipertrofia",
     "resistencia",
+    "mobilidade",
   ];
   return order.find((id) => list.includes(id)) ?? list[0]!;
 }
